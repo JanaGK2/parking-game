@@ -28,7 +28,9 @@ To play it online, turn on GitHub Pages for this repository (Settings, Pages, de
 | Space | Brake | Handbrake |
 | M | Show or hide the map | Same |
 
-The buttons at the top switch the steering style, the sound and the map. Touch controls for phones are not built yet.
+The buttons at the top switch the steering style, the sound and the map.
+
+On a phone or tablet, put a thumb anywhere on the game and drag. The car drives the way you drag, and stops when you let go. The game works upright and sideways.
 
 ## Files
 
