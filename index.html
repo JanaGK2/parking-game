@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Christmas parking dash</title>
+<meta name="claude:search" content="A cartoon driving game seen from above, set on parking level 2 of Mall of the Emirates on a busy Christmas Day. You steer a red car with the arrow keys, race rival drivers for the few free bays near your entrance, and park before four free hours run out, without hitting shoppers, kids or workers. Finding Santa earns a golden ticket to the valet. Reindeer roam, snow falls and Jingle Bells plays. An arcade parking game with a map.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--red:#b3201a;--deep:#7d120e;--cream:#fff3dc;--ink:#231815;--gold:#ffc93c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--cream);font:16px/1.4 "Baloo 2",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:8px 16px;background:var(--red);border-bottom:4px solid var(--ink)}
+h1{margin:0;font-size:22px;line-height:1.05;font-weight:800;flex:1 1 200px}
+h1 small{display:block;font-size:13px;font-weight:500;opacity:.9}
+.hud{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+.hud div{background:var(--ink);border-radius:14px;padding:4px 12px;font-size:13px;line-height:1.2}
+.hud b{display:block;font-size:20px;font-weight:800;color:var(--gold)}
+#clockBox.low b{color:#ff7a6b}
+main{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+.card{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(35,24,21,.72);overflow:auto}
+.card.on{display:flex}
+.card section{background:var(--cream);color:var(--ink);border:5px solid var(--ink);border-radius:26px;padding:18px 22px;max-width:560px;width:100%;margin:auto;box-shadow:0 10px 0 var(--ink);text-align:center}
+.card h2{margin:0 0 6px;font-size:32px;line-height:1.05;font-weight:800;color:var(--red)}
+.card p{margin:8px 0}
+.card ul{text-align:left;margin:10px 0;padding-left:20px}
+.card .big{font-size:36px;font-weight:800;line-height:1;margin:6px 0}
+.card table{margin:8px auto;border-collapse:collapse;text-align:left}
+.card td{padding:2px 10px}.card td:last-child{text-align:right;font-weight:700}
+.card .wide{max-width:980px;padding:14px 18px}.card .wide h2{font-size:26px}
+#sceneCv,#sceneVid{position:static;display:block;width:100%;height:auto;aspect-ratio:16/9;border:4px solid var(--ink);border-radius:14px;margin-bottom:10px;background:#000}
+#sceneVid{aspect-ratio:auto;width:auto;max-width:100%;max-height:46vh;margin:0 auto 10px}
+#sceneVid[hidden],#sceneCv[hidden]{display:none}
+#mapCv{position:static;width:100%;height:auto;aspect-ratio:2400/1500;border:4px solid var(--ink);border-radius:12px}
+.note{font-size:13px;opacity:.8}
+button{font:800 20px "Baloo 2",system-ui,sans-serif;color:var(--cream);background:var(--red);border:4px solid var(--ink);border-radius:999px;padding:8px 30px;min-height:48px;cursor:pointer;box-shadow:0 5px 0 var(--ink);margin-top:8px}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+button.mini{font-size:14px;padding:4px 14px;min-height:44px;margin:0;background:var(--ink);box-shadow:none;border-color:var(--cream)}
+kbd{font:700 14px "Baloo 2",sans-serif;background:var(--ink);color:var(--cream);border-radius:6px;padding:1px 7px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mall of the Emirates<small>Christmas parking dash · Level 2</small></h1>
+  <button id="mapBtn" class="mini">Map (M)</button>
+  <button id="soundBtn" class="mini" aria-pressed="true">Sound: on</button>
+  <button id="steerBtn" class="mini" aria-pressed="true">Steering: simple</button>
+  <div class="hud">
+    <div>Your entrance<b id="hudDoor">–</b></div>
+    <div id="clockBox">Free parking left<b id="hudClock">4:00</b></div>
+    <div>Insurance claims<b id="hudBumps">0</b></div>
+  </div>
+</header>
+<main>
+  <canvas id="c" tabindex="0" aria-label="Parking game. Drive with the arrow keys."></canvas>
+  <div class="card on" id="startCard"><section>
+    <h2>Christmas parking dash</h2>
+    <p>It is Christmas Day and Level 2 is packed. Find a free bay as close as you can to <b id="startDoor">your entrance</b> before your 4 free hours run out.</p>
+    <ul>
+      <li id="howTo"></li>
+      <li>Stop fully inside an empty bay to park.</li>
+      <li>White arrows show the way. Main roads are two-way and the bay aisles are one-way, with a red no-entry sign at the wrong end.</li>
+      <li>Other drivers want the same bays, and cars reverse out without looking.</li>
+      <li>Bump a car or a pillar and the insurance paperwork costs you 15 minutes.</li>
+      <li>Never hit a person. Kids, workers, lost shoppers and Santa’s reindeer are everywhere, and one bump gets you arrested.</li>
+      <li>If Santa appears, find him and stop your car inside the gold ring around him for a golden ticket to the valet. That wins the game.</li>
+      <li>Press <kbd>M</kbd> or the Map button to see the whole level.</li>
+    </ul>
+    <button id="startBtn">Start the engine</button>
+    <p class="note">An unofficial fan game. Not affiliated with or endorsed by Mall of the Emirates or Majid Al Futtaim.</p>
+  </section></div>
+  <div class="card" id="mapCard"><section class="wide">
+    <h2>Level 2 map</h2>
+    <canvas id="mapCv"></canvas>
+    <p class="note">Empty bays are marked P. The clock keeps running while you look.</p>
+    <button id="mapClose">Back to driving</button>
+  </section></div>
+  <div class="card" id="endCard"><section>
+    <canvas id="sceneCv" width="1280" height="720"></canvas>
+    <video id="sceneVid" playsinline loop hidden></video>
+    <h2 id="endTitle"></h2>
+    <p id="endText"></p>
+    <div id="endScore"></div>
+    <button id="againBtn">Play again</button>
+  </section></div>
+</main>
+<script>
+{
+const W = 2400, H = 1500, CAR_L = 78, CAR_W = 38, ROUND = 180, PENALTY = 11.25;
+const DOORS = [
+  {id:'A', x:1880, y:1050, near:'Ski Dubai'},
+  {id:'B', x:1400, y:1050, near:'Fashion Dome and valet'},
+  {id:'C', x:950,  y:1050, near:'VOX Cinemas'},
+  {id:'D', x:450,  y:1050, near:'Carrefour side'},
+  {id:'E', x:300,  y:1302, near:'GO Sport', west:true}
+];
+const WALLS = [
+  {x:300, y:1050, w:1700, h:450}, {x:2000, y:600, w:400, h:900},   // the mall
+  {x:2290, y:150, w:110, h:450},                                    // ramp tower
+  {x:-60, y:-60, w:W+120, h:60}, {x:-60, y:H, w:W+120, h:60},
+  {x:-60, y:0, w:60, h:H}, {x:W, y:0, w:60, h:H}
+];
+const PAINT = ['#f25f5c','#ffc93c','#4fc3f7','#7ed957','#ff8fab','#f5f5f5','#b388ff','#ff9f43','#26c6da','#e0e0e0','#8d6e63','#546e7a'];
+
+// ---------- level ----------
+const spots = [], pillars = [];
+const addCol = (x, y0, n, h, open) => { for (let i = 0; i < n; i++) spots.push({x, y:y0+i*h, w:90, h, open}); };
+for (let k = 0; k < 7; k++) { const bx = 100+300*k; addCol(bx,152,6,58,-1); addCol(bx+90,152,6,58,1); }
+addCol(2200,152,6,58,-1);
+for (let k = 0; k < 6; k++) { const bx = 100+300*k; addCol(bx,602,6,55,-1); addCol(bx+90,602,6,55,1); }
+[0,1,2,5,6].forEach(i => spots.push({x:210, y:1070+i*58, w:90, h:58, open:-1}));
+for (let k = 0; k < 7; k++) for (const dx of [6,160]) pillars.push({x:100+300*k+dx, y:152+58*3-7, w:14, h:14});
+for (let k = 0; k < 6; k++) for (const dx of [6,160]) pillars.push({x:100+300*k+dx, y:602+55*3-7, w:14, h:14});
+for (let k = 0; k < 7; k++) pillars.push({x:100+300*k+82, y:152+58*3-8, w:16, h:16});
+for (let k = 0; k < 6; k++) pillars.push({x:100+300*k+82, y:602+55*3-8, w:16, h:16});
+
+let rnd = Math.random;
+const state = {simple:true, flip:0, mode:'start', t:ROUND, bumps:0, door:DOORS[2], cool:0, still:0, shake:0, time:0};
+const car = {x:150, y:97, a:0, v:0};
+let solids = [], parked = [], free = [], fx = [];
+const keys = {};
+
+function newRound() {
+  state.door = DOORS[Math.floor(rnd()*DOORS.length)];
+  const d = state.door, pool = spots.map(s => ({s, w:.15+Math.min(walk(s,d),1500)/1500}));
+  free = [];
+  for (let n = 0; n < 24; n++) {
+    let r = rnd()*pool.reduce((a,p) => a+p.w, 0), i = 0;
+    while (i < pool.length-1 && (r -= pool[i].w) > 0) i++;
+    free.push(pool.splice(i,1)[0].s);
+  }
+  parked = pool.map(({s}) => ({
+    x:s.x+45+(rnd()*6-3), y:s.y+s.h/2+(rnd()*6-3), a:rnd() < .5 ? 0 : Math.PI,
+    c:PAINT[Math.floor(rnd()*PAINT.length)], top:rnd() < .16 ? 'gift' : rnd() < .08 ? 'tree' : '', spot:s
+  }));
+  solids = WALLS.concat(pillars);
+  for (const p of parked) solids.push(p.solid = {x:p.x-CAR_L/2, y:p.y-CAR_W/2, w:CAR_L, h:CAR_W, car:true});
+  Object.assign(car, {x:150, y:97, a:0, v:0});
+  Object.assign(state, {t:ROUND, bumps:0, cool:0, still:0, shake:0});
+  fx = [];
+  spawnWorld();
+  paintStatic(); hud();
+  document.getElementById('startDoor').textContent = `Entrance ${d.id}-2 (${d.near})`;
+}
+function walk(s, d) { return Math.abs(s.x+45-d.x) + Math.abs(s.y+s.h/2-d.y); }
+
+// ---------- physics ----------
+function corners(x, y, a) {
+  const c = Math.cos(a), s = Math.sin(a), l = CAR_L/2, w = CAR_W/2;
+  return [[l,w],[l,-w],[-l,-w],[-l,w]].map(([px,py]) => [x+px*c-py*s, y+px*s+py*c]);
+}
+function hits(pts, r) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  if (Math.max(...xs) < r.x || Math.min(...xs) > r.x+r.w || Math.max(...ys) < r.y || Math.min(...ys) > r.y+r.h) return false;
+  const rc = [[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]];
+  for (const [i,j] of [[0,1],[1,2]]) {
+    const ax = pts[j][0]-pts[i][0], ay = pts[j][1]-pts[i][1];
+    const pa = pts.map(p => p[0]*ax+p[1]*ay), pb = rc.map(p => p[0]*ax+p[1]*ay);
+    if (Math.max(...pa) < Math.min(...pb) || Math.min(...pa) > Math.max(...pb)) return false;
+  }
+  return true;
+}
+function polyHit(A, B) {           // do two convex shapes overlap?
+  for (const P of [A, B]) for (let i = 0; i < P.length; i++) {
+    const j = (i+1)%P.length, ax = P[j][1]-P[i][1], ay = P[i][0]-P[j][0];
+    const pa = A.map(p => p[0]*ax+p[1]*ay), pb = B.map(p => p[0]*ax+p[1]*ay);
+    if (Math.max(...pa) < Math.min(...pb) || Math.min(...pa) > Math.max(...pb)) return false;
+  }
+  return true;
+}
+function blocked(x, y, a) {
+  const pts = corners(x, y, a);
+  return solids.find(r => Math.abs(r.x+r.w/2-x) < r.w/2+60 && Math.abs(r.y+r.h/2-y) < r.h/2+60 && hits(pts, r)) || blockedByCar(pts);
+}
+function blockedByCar(pts) {       // a moving car is in the way, unless it is already touching you (then you may pull free)
+  const now = corners(car.x, car.y, car.a);
+  for (const m of movers) {
+    if (Math.abs(m.x-car.x) > 140 || Math.abs(m.y-car.y) > 140) continue;
+    const mp = corners(m.x, m.y, m.a);
+    if (polyHit(pts, mp) && !polyHit(now, mp)) return {car:true};
+  }
+}
+function bayUnder() {
+  const pts = corners(car.x, car.y, car.a);
+  return free.find(s => pts.every(p => p[0] > s.x-8 && p[0] < s.x+98 && p[1] > s.y-8 && p[1] < s.y+s.h+8));
+}
+function bump(what) {
+  if (state.cool > 0) return;
+  sfx('bump'); state.cool = .9; state.bumps++; state.t -= PENALTY; state.shake = .35;
+  for (let i = 0; i < 9; i++) fx.push({k:'$', x:car.x, y:car.y, vx:(rnd()-.5)*320, vy:-120-rnd()*220, r:rnd()*6, life:1.3});
+  fx.push({k:'txt', x:car.x, y:car.y-50, vx:0, vy:-45, life:1.6, text:what.car ? 'Crunch! Insurance: −15 min' : 'Bonk! Insurance: −15 min'});
+  hud();
+}
+function step(dt) {
+  state.time += dt;
+  for (const p of fx) { p.life -= dt; p.x += p.vx*dt; p.y += p.vy*dt; if (p.k === '$') p.vy += 420*dt; if (p.k !== 'txt') p.r += 5*dt; }
+  fx = fx.filter(p => p.life > 0);
+  state.shake = Math.max(0, state.shake-dt);
+  if (state.toast && (state.toast.life -= dt) <= 0) state.toast = null;
+  if (state.mode === 'start' || state.mode === 'end') return;
+  world(dt);
+  if (state.dirty) { state.dirty = false; paintStatic(); }
+  if (state.mode === 'hit') {
+    state.cine += dt;
+    if (state.cine > 1.7 && state.victim.dizzy) state.victim.angry = true;
+    if (state.cine > 3.2) finish({arrest:state.victim});
+    return;
+  }
+  if (state.mode === 'ticket') return cinematic(dt);
+  state.cool -= dt;
+  const K = state.mapOpen ? {} : keys;
+  const up = K.ArrowUp || K.w, dn = K.ArrowDown || K.s, lf = K.ArrowLeft || K.a, rt = K.ArrowRight || K.d;
+  let na = car.a;
+  const slow = (rate) => { car.v -= Math.sign(car.v)*Math.min(Math.abs(car.v), rate*dt); };
+  if (state.simple) {
+    // simple steering: the car heads for the screen direction of the pressed arrows
+    const dx = (rt ? 1 : 0)-(lf ? 1 : 0), dy = (dn ? 1 : 0)-(up ? 1 : 0);
+    state.axis = dx && !dy ? 'x' : dy && !dx ? 'y' : ''; state.dir = dx || dy;
+    if (K[' ']) slow(700);
+    else if (dx || dy) {
+      const want = Math.atan2(dy, dx), turn = (to) => Math.atan2(Math.sin(to-car.a), Math.cos(to-car.a));
+      const unstick = state.flip > 0, back = unstick || Math.abs(turn(want)) > 2;   // pressed behind the car: reverse; also back off briefly when stuck
+      const diff = unstick ? turn(want) : turn(back ? want+Math.PI : want), near = free.some(s => car.x > s.x && car.x < s.x+90 && car.y > s.y && car.y < s.y+s.h);
+      const goal = unstick ? -90 : near ? (back ? -60 : 60) : back ? -120 : 230*Math.max(.3, Math.cos(diff));
+      car.v += Math.max(-520*dt, Math.min(260*dt, goal-car.v));
+      na = car.a + Math.max(-1, Math.min(1, diff*4))*3.6*dt*Math.max(.55, Math.min(1, Math.abs(car.v)/60));   // can pivot almost on the spot
+    } else slow(600);
+  } else {
+    if (K[' ']) slow(700);
+    else if (up) car.v += (car.v < 0 ? 520 : 230)*dt;
+    else if (dn) car.v -= (car.v > 5 ? 520 : 200)*dt;
+    else slow(140);
+    car.v = Math.max(-130, Math.min(280, car.v));
+    na = car.a + ((rt ? 1 : 0)-(lf ? 1 : 0))*2.4*dt*Math.max(-1, Math.min(1, car.v/90));
+  }
+  const nx = car.x+Math.cos(na)*car.v*dt, ny = car.y+Math.sin(na)*car.v*dt;
+  // try the full move, then gentler ones (turn on the spot, go straight, slide along the wall) before calling it a crash
+  const tries = [[nx, ny, na], [car.x, car.y, na], [nx, ny, car.a], [nx, car.y, car.a], [car.x, ny, car.a]];
+  const ok = tries.findIndex(t => !blocked(t[0], t[1], t[2]));
+  state.flip -= dt;
+  if (ok === 0 || (ok > 0 && state.simple)) {
+    [car.x, car.y, car.a] = tries[ok];
+    if (ok > 0) car.v *= ok === 1 ? .6 : .9;
+    if (ok > 1 && state.flip < -.4 && Math.abs(Math.atan2(Math.sin(na-car.a), Math.cos(na-car.a))) > .01) state.flip = .4;   // cannot turn here: back off a little
+  } else {
+    const hit = blocked(nx, ny, na);
+    if (Math.abs(car.v) > 70) bump(hit); else if (state.simple && state.flip < -.3) state.flip = .5;
+    car.v *= -.35;
+  }
+  if (ok !== 0 && state.simple && state.axis) {      // corner help: ease sideways onto the road or bay you are aiming for
+    const vert = state.axis === 'y', pos = vert ? car.x : car.y;
+    const marks = vert ? Object.keys(ONEWAY).map(Number).concat(150).filter(x => Math.abs(x-pos) < 150)
+      : [75, 551, 991].map(y => y+22*state.dir).filter(y => Math.abs(y-pos) < 80).concat(free.filter(s => Math.abs(s.x+45-car.x) < 150 && Math.abs(s.y+s.h/2-pos) < 36).map(s => s.y+s.h/2));
+    if (marks.length) {
+      const to = marks.reduce((a, b) => Math.abs(a-pos) < Math.abs(b-pos) ? a : b), d = Math.sign(to-pos)*Math.min(Math.abs(to-pos), 170*dt);
+      const px = car.x+(vert ? d : 0), py = car.y+(vert ? 0 : d);
+      if (d && !blocked(px, py, car.a)) { car.x = px; car.y = py; }
+      else if (d && state.flip < -.3) state.flip = .3;       // wedged: back off, then try again
+    }
+  }
+  checkHits(); if (state.mode !== 'play') return;
+  santaStep(dt); if (state.mode !== 'play') return;
+  state.t -= dt;
+  const lane = Object.keys(ONEWAY).find(x => Math.abs(car.x-x) < 60 && ((car.y > 160 && car.y < 492) || (car.y > 610 && car.y < 924)) && (x < 2000 || car.y < 500));
+  state.wrong = !!lane && Math.sin(car.a)*car.v*ONEWAY[lane] < -45;
+  const slot = free.find(s => car.x > s.x && car.x < s.x+90 && car.y > s.y && car.y < s.y+s.h);
+  if (slot && Math.abs(car.v) < 25 && !(up || dn || lf || rt)) {      // parking help: settle the car straight in the middle of the bay
+    const ta = Math.cos(car.a) > 0 ? 0 : Math.PI, da = Math.atan2(Math.sin(ta-car.a), Math.cos(ta-car.a));
+    const ease = (to, from, sp) => from+Math.sign(to-from)*Math.min(Math.abs(to-from), sp*dt);
+    const px = ease(slot.x+45, car.x, 50), py = ease(slot.y+slot.h/2, car.y, 50), pa = car.a+Math.sign(da)*Math.min(Math.abs(da), 2*dt);
+    if (!blocked(px, py, pa)) { car.x = px; car.y = py; car.a = pa; }
+    else if (!blocked(car.x, py, car.a)) car.y = py;
+  }
+  const bay = bayUnder();
+  state.inBay = !!bay;
+  state.still = bay && Math.abs(car.v) < 6 ? state.still+dt : 0;
+  if (state.still > .7) return finish({bay});
+  if (state.t <= 0) { state.t = 0; finish({}); }
+  hud();
+}
+
+// ---------- traffic and people ----------
+const AX = [50,340,640,940,1240,1540,1840], LY = [75,551,991], NB = {};
+const nk = p => p[0]+','+p[1];
+const link = (a, b) => { (NB[nk(a)] ??= []).push(b); (NB[nk(b)] ??= []).push(a); };
+for (const y of LY) for (let i = 0; i < 6; i++) link([AX[i],y], [AX[i+1],y]);
+for (const x of AX) { link([x,75], [x,551]); link([x,551], [x,991]); }
+link([1840,75], [2140,75]); link([1840,551], [2140,551]); link([2140,75], [2140,551]);
+const NODES = Object.keys(NB).map(k => k.split(',').map(Number));
+const pick = a => a[Math.floor(rnd()*a.length)];
+const dist = (a, b) => Math.hypot(a.x-b.x, a.y-b.y);
+const nrm = (a, b) => [-Math.sign(b[1]-a[1]), Math.sign(b[0]-a[0])];
+const aisleOf = s => s.x === 210 ? 150 : s.open < 0 ? Math.max(50, s.x-60) : s.x+150;
+const SPEED = {shopper:55, lost:45, skate:150, trike:40, bike:120, cart:45, carry:38, clean:0, deer:65};
+const NAMES = {shopper:'a shopper', lost:'a lost shopper', skate:'a kid on a skateboard', trike:'a kid on a tricycle', bike:'a worker on a bike',
+  cart:'a worker pushing trolleys', clean:'a cleaner', carry:'a worker carrying boxes', santa:'Santa himself', deer:'one of Santa\u2019s reindeer'};
+const CLOTHES = ['#4fc3f7','#ff8fab','#b388ff','#ff9f43','#26c6da','#f25f5c','#7ed957'], SKIN = ['#ffd9b3','#f1c27d','#c68642','#8d5524','#ffe0bd'];
+let movers = [], people = [];
+
+const ONEWAY = {50:-1, 340:1, 640:-1, 940:1, 1240:-1, 1540:1, 1840:-1, 2140:1};     // bay aisles: -1 drives up the screen, 1 down
+const legal = (a, b) => a[0] !== b[0] || Math.sign(b[1]-a[1]) === ONEWAY[a[0]];
+function nextNode(a, b, m) {      // cars (m.off 22) obey the one-way aisles, people do not
+  let all = NB[nk(b)]; if (m && m.c) all = all.filter(n => legal(b, n));
+  const o = all.filter(n => nk(n) !== nk(a));
+  return pick(o.length ? o : all);
+}
+function driveTo(from, to) {      // shortest legal drive between two junctions
+  const seen = {[nk(from)]:null}, q = [from];
+  while (q.length) { const n = q.shift(); if (nk(n) === nk(to)) { const r = []; for (let k = n; k; k = seen[nk(k)]) r.unshift(k); return r; }
+    for (const o of NB[nk(n)]) if (legal(n, o) && !(nk(o) in seen)) { seen[nk(o)] = n; q.push(o); } }
+  return [from];
+}
+function wander(m, a) {
+  const b = pick(m.c ? NB[nk(a)].filter(n => legal(a, n)) : NB[nk(a)]), n = nrm(a, b);
+  m.path = [a, b, nextNode(a, b, m)]; m.x = a[0]+n[0]*m.off; m.y = a[1]+n[1]*m.off; m.a = Math.atan2(b[1]-a[1], b[0]-a[0]);
+  return m;
+}
+function goal(m) {
+  if (m.pts) return m.pts[0];
+  const [a, b, c] = m.path, n1 = nrm(a, b), n2 = c ? nrm(b, c) : n1, same = n1[0] === n2[0] && n1[1] === n2[1];
+  return [b[0]+(same ? n1[0] : n1[0]+n2[0])*m.off, b[1]+(same ? n1[1] : n1[1]+n2[1])*m.off];
+}
+function advance(m, d) {          // move d units along the route; true when a fixed route ends
+  const t = goal(m), dx = t[0]-m.x, dy = t[1]-m.y, L = Math.hypot(dx, dy);
+  if (L <= d) {
+    m.x = t[0]; m.y = t[1];
+    if (m.pts) { m.pts.shift(); return !m.pts.length; }
+    m.path.shift();
+    const nx = m.route ? m.route.shift() : nextNode(m.path[0], m.path[1], m);
+    if (nx) m.path.push(nx);
+    return m.path.length < 2;
+  }
+  m.x += dx/L*d; m.y += dy/L*d;
+  const want = Math.atan2(dy, dx);
+  m.a += Math.atan2(Math.sin(want-m.a), Math.cos(want-m.a))*Math.min(1, d/12);
+  return false;
+}
+function inCar(x, y, pad) {
+  const c = Math.cos(car.a), s = Math.sin(car.a), dx = x-car.x, dy = y-car.y;
+  return Math.abs(dx*c+dy*s) < CAR_L/2+pad && Math.abs(-dx*s+dy*c) < CAR_W/2+pad;
+}
+function route(d, s) {            // walking route from a door to the mouth of a bay
+  const ax = aisleOf(s), px = ax+(s.x+45 > ax ? 40 : -40);
+  const a = d.west ? [[292,d.y],[180,d.y],[180,1026]] : [[d.x,1046],[d.x,1026]];
+  const b = ax === 2140 ? [[1880,1026],[1880,551],[px,551]] : [[px,1026]];
+  return [...a, ...b, [px, s.y+s.h/2]];
+}
+function person(kind, extra) {
+  return Object.assign({kind, hat:rnd() < .45, sp:SPEED[kind], r:kind === 'bike' || kind === 'deer' ? 14 : 11, ph:rnd()*9, a:0, wait:0, pause:0,
+    off:rnd() < .5 ? 40 : -40, col:pick(CLOTHES), skin:pick(SKIN)}, extra);
+}
+function walkTrip(pts, extra) { const [x, y] = pts.shift(); people.push(person('shopper', Object.assign({x, y, pts}, extra))); }
+function leaveTrip() {            // a shopper walks back to a parked car, which then reverses out
+  const ok = parked.filter(p => !p.res && p.spot.x !== 210 && dist(p, car) > 220);
+  if (!ok.length) return;
+  const p = pick(ok); p.res = true;
+  walkTrip(route(pick(DOORS), p.spot), {toCar:p});
+}
+function startLeaving(p) {
+  parked.splice(parked.indexOf(p), 1); solids.splice(solids.indexOf(p.solid), 1); state.dirty = true;
+  movers.push({state:'blink', t:0, x:p.x, y:p.y, a:p.a, c:p.c, top:p.top, spot:p.spot, sp:120, off:22, wait:0,
+    from:{x:p.x, y:p.y, a:p.a}, to:{x:aisleOf(p.spot)-22*ONEWAY[aisleOf(p.spot)], y:p.y-34*ONEWAY[aisleOf(p.spot)], a:Math.PI/2*ONEWAY[aisleOf(p.spot)]}});
+}
+function addRival(a) {
+  const m = {state:'cruise', c:pick(PAINT), top:rnd() < .3 ? 'gift' : '', sp:105, off:22, wait:0, seen:new Set()};
+  if (a) wander(m, a);
+  else if (car.x > 1200) { m.path = [[-200,75],[50,75],[340,75]]; m.x = -70; m.y = 97; m.a = 0; }      // drive in from the side away from you
+  else { m.path = [[2140,75],[1840,75],nextNode([2140,75],[1840,75], m)]; m.x = 2460; m.y = 53; m.a = Math.PI; }
+  movers.push(m);
+}
+function spawnWorld() {
+  movers = []; people = [];
+  const far = NODES.filter(n => Math.hypot(n[0]-150, n[1]-80) > 420);
+  for (const k of ['skate','skate','trike','trike','bike','bike','carry','carry','lost','lost','lost','deer','deer','deer','deer']) people.push(wander(person(k), pick(far)));
+  people.find(p => p.kind === 'deer').rudolph = true;
+  for (let i = 0; i < 3; i++) {
+    const a = pick(far), b = pick(NB[nk(a)]), t = .3+rnd()*.4, n = nrm(a, b);
+    people.push(person('clean', {x:a[0]+(b[0]-a[0])*t+n[0]*50, y:a[1]+(b[1]-a[1])*t+n[1]*50}));
+  }
+  people.push(person('cart', {x:400, y:958, pts:[[1900,958]], east:true}));
+  for (let i = 0; i < 10; i++) addRival(pick(far));
+  for (let i = 0; i < 3; i++) leaveTrip();
+  Object.assign(state, {spawn:3, rival:2, el:0, santa:null, santaAt:20+rnd()*15, toast:null, cine:0, victim:null, dirty:false});
+}
+function stepPerson(p, dt) {
+  p.ph += dt;
+  if (p.dizzy || p.kind === 'clean') return;
+  if (p.pause > 0) { p.pause -= dt; return; }
+  if ((p.kind === 'lost' || p.kind === 'deer') && rnd() < dt*.25) {
+    p.pause = .8+rnd()*1.5;
+    if (rnd() < .5) p.path = [p.path[1], p.path[0], nextNode(p.path[1], p.path[0])];
+    return;
+  }
+  const d = p.sp*dt, t = goal(p), L = Math.hypot(t[0]-p.x, t[1]-p.y) || 1, k = Math.min(1, (d+p.r+14)/L);
+  if (inCar(p.x+(t[0]-p.x)*k, p.y+(t[1]-p.y)*k, p.r+4)) {      // your car is in the way: wait, then turn back
+    p.wait += dt;
+    if (p.wait > 1.5 && p.path) { p.wait = 0; p.path = [p.path[1], p.path[0], nextNode(p.path[1], p.path[0])]; }
+    if (p.wait > 1.5 && p.pts) {       // step around your car
+      p.wait = 0; const ux = (t[0]-p.x)/L, uy = (t[1]-p.y)/L, side = (car.x-p.x)*-uy+(car.y-p.y)*ux > 0 ? -1 : 1;
+      p.pts.unshift([p.x-uy*side*70, p.y+ux*side*70], [p.x-uy*side*70+ux*150, p.y+ux*side*70+uy*150]);
+    }
+    return;
+  }
+  p.wait = 0;
+  if (!advance(p, d)) return;
+  if (p.kind === 'cart') { p.east = !p.east; p.pts = [[p.east ? 1900 : 140, 958]]; return; }
+  p.done = true;
+  if (p.toCar) startLeaving(p.toCar);
+}
+function moverRect(m, pad = 0) {
+  const flat = Math.abs(Math.cos(m.a)) > .7, w = (flat ? 78 : 38)+2*pad, h = (flat ? 38 : 78)+2*pad;
+  return {x:m.x-w/2, y:m.y-h/2, w, h, car:true};
+}
+function clearAhead(m, dt) {
+  const c = Math.cos(m.a), s = Math.sin(m.a);
+  const ahead = (o, far, wide) => { const dx = o.x-m.x, dy = o.y-m.y, f = dx*c+dy*s; return f > 20 && f < far && Math.abs(-dx*s+dy*c) < wide; };
+  if (ahead(car, 125, 37) || (state.santa && ahead(state.santa, 85, 30))) return false;
+  if (people.some(p => p.kind !== 'clean' && ahead(p, 85, 30))) { m.pw = (m.pw || 0)+dt; if (m.pw < 6) return false; } else m.pw = 0;
+  if (movers.some(o => o !== m && ahead(o, 110, 30))) { m.wait += dt; return m.wait > 14; }
+  m.wait = 0;
+  return true;
+}
+function tween(m, dt, secs) {
+  const t = Math.min(1, m.t+dt/secs), e = t*t*(3-2*t), f = m.from, to = m.to;
+  const nx = f.x+(to.x-f.x)*e, ny = f.y+(to.y-f.y)*e, na = f.a+Math.atan2(Math.sin(to.a-f.a), Math.cos(to.a-f.a))*e;
+  if (hits(corners(car.x, car.y, car.a), moverRect({x:nx, y:ny, a:na}, 5))) return false;
+  m.t = t; m.x = nx; m.y = ny; m.a = na;
+  return t >= 1;
+}
+function stepMover(m, dt) {
+  if (m.state === 'blink') { if (!m.t && dist(m, car) < 500) sfx('beep'); m.t += dt; if (m.t > 1.3 && dist(m, car) > 150) { m.state = 'reverse'; m.t = 0; } return; }
+  if (m.state === 'reverse') {
+    if (tween(m, dt, 1.7)) { free.push(m.spot); state.dirty = true; m.state = 'exit';
+      const ax = aisleOf(m.spot), dir = ONEWAY[ax], end = [ax, dir < 0 ? (m.y > 551 ? 551 : 75) : (m.y < 551 ? 551 : 991)];
+      m.route = driveTo(end, [2140,75]).slice(1).concat([[2470,75]]); m.path = [[ax, m.y], end]; if (m.route.length) m.path.push(m.route.shift()); }
+    return;
+  }
+  if (m.state === 'park') {
+    if (!tween(m, dt, 1.3)) return;
+    const p = {x:m.x, y:m.y, a:m.a, c:m.c, top:m.top, spot:m.spot};
+    p.solid = {x:p.x-CAR_L/2, y:p.y-CAR_W/2, w:CAR_L, h:CAR_W, car:true};
+    parked.push(p); solids.push(p.solid); m.done = true; state.dirty = true;
+    walkTrip(route(pick(DOORS), p.spot).reverse(), {});
+    return;
+  }
+  const mine = corners(car.x, car.y, car.a), touching = polyHit(mine, corners(m.x, m.y, m.a));
+  const c = Math.cos(m.a), sn = Math.sin(m.a), dx = car.x-m.x, dy = car.y-m.y, f = dx*c+dy*sn, facing = f > 0 && f < 150 && Math.abs(-dx*sn+dy*c) < 40;
+  if (touching || (facing && (m.box = (m.box || 0)+dt) > 2)) {       // touching you, or stuck nose to you: reverse away
+    const bx = m.x-(touching && f < 0 ? -c : c)*45*dt, by = m.y-(touching && f < 0 ? -sn : sn)*45*dt;
+    if (touching || !polyHit(mine, corners(bx, by, m.a))) { m.x = bx; m.y = by; }
+    if (m.box > 4.5) m.box = 0;
+    return;
+  }
+  if (!facing) m.box = 0;
+  if (!clearAhead(m, dt)) return;
+  const step = m.sp*dt+6;
+  if (polyHit(mine, corners(m.x+c*step, m.y+sn*step, m.a))) return;      // never drive into you
+  if (advance(m, m.sp*dt)) { m.done = true; return; }
+  if (m.state !== 'cruise' || m.path[0][0] !== m.path[1][0]) return;
+  const s = free.find(s => aisleOf(s) === m.path[0][0] && Math.abs(s.y+s.h/2-m.y) < 8 && !m.seen.has(s));
+  if (!s) return;
+  m.seen.add(s);
+  const to = {x:s.x+45, y:s.y+s.h/2, a:s.x+45 > m.x ? 0 : Math.PI};
+  if (rnd() > .5 || dist(to, car) < 140) return;
+  free.splice(free.indexOf(s), 1); state.dirty = true;
+  Object.assign(m, {state:'park', t:0, spot:s, from:{x:m.x, y:m.y, a:m.a}, to});
+  fx.push({k:'txt', x:to.x, y:to.y-40, vx:0, vy:-30, life:1.6, text:'Taken!'});
+}
+function world(dt) {
+  for (const p of people) stepPerson(p, dt);
+  people = people.filter(p => !p.done);
+  for (const m of movers) stepMover(m, dt);
+  movers = movers.filter(m => !m.done);
+  if (state.mode !== 'play') return;
+  if ((state.spawn -= dt) < 0) { state.spawn = 3+rnd()*2; if (free.length < 26 && people.filter(p => p.kind === 'shopper').length < 8) leaveTrip(); }
+  if (movers.filter(m => m.state === 'cruise').length < 11 && (state.rival -= dt) < 0) { state.rival = 2; if (!movers.some(m => m.x > 2300 || m.x < 60)) addRival(); }
+}
+function say(text) { state.toast = {text, life:4}; }
+function sparkle(x, y) { for (let i = 0; i < 16; i++) fx.push({k:'*', x, y, vx:(rnd()-.5)*380, vy:(rnd()-.5)*380, r:rnd()*6, life:1.1}); }
+const SANTA_R = 120;
+function santaStep(dt) {
+  state.el += dt;
+  const s = state.santa;
+  if (!s) {
+    if (state.el < state.santaAt) return;
+    const far = NODES.filter(n => Math.hypot(n[0]-car.x, n[1]-car.y) > 450), a = pick(far), b = pick(NB[nk(a)]), t = .25+rnd()*.5, n = nrm(a, b);
+    state.santa = {kind:'santa', x:a[0]+(b[0]-a[0])*t+n[0]*42, y:a[1]+(b[1]-a[1])*t+n[1]*42, a:0, r:15, ph:0, near:0, until:state.el+30, col:'#e53935', skin:'#ffd9b3'};
+    sfx('hoho'); say('Ho ho ho! Santa is somewhere on Level 2. Stop inside his gold ring for a golden ticket.');
+    return;
+  }
+  s.ph += dt;
+  if (state.el > s.until) { state.santa = null; state.santaAt = state.el+35+rnd()*20; say('Santa has wandered off. He may come back.'); return; }
+  s.inside = dist(s, car) < SANTA_R;
+  s.near = s.inside && Math.abs(car.v) < 6 ? s.near+dt : 0;
+  if (s.near > .8) { sfx('ticket'); state.mode = 'ticket'; state.cine = 0; car.v = 0; s.until = 1e9; }
+}
+function checkHits() {
+  if (Math.abs(car.v) < 12) return;
+  for (const p of state.santa ? people.concat(state.santa) : people) {
+    const pts = p.kind === 'cart' ? [0,24,46,68].map(o => [p.x+Math.cos(p.a)*o, p.y+Math.sin(p.a)*o]) : [[p.x, p.y]];
+    if (pts.some(q => inCar(q[0], q[1], p.r-3))) {
+      const cute = !!CUTE[p.kind];       // the skateboard kid is never hurt: straight to the clip
+      sfx('hit'); Object.assign(state, {mode:'hit', cine:cute ? 2.4 : 0, victim:p, shake:.4}); if (cute) p.pause = 99; else p.dizzy = true; car.v = 0; return;
+    }
+  }
+}
+function cinematic(dt) {          // golden ticket: fly the ticket over, pop to the valet, valet drives off
+  const before = state.cine, c = state.cine += dt;
+  if (before < 1.4 && c >= 1.4) {
+    sparkle(car.x, car.y);
+    Object.assign(car, {x:1525, y:985, a:0, v:0}); state.santa = null;
+    people = people.filter(p => !(p.y > 900 && p.x > 1350));
+    movers = movers.filter(m => !(m.y > 900 && m.x > 1350));
+    sparkle(car.x, car.y);
+  }
+  if (c > 2.8) car.x += 110*dt;
+  if (c > 4.6) finish({valet:true});
+}
+
+function star(c, x, y, r) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = i*.628-1.57, q = i%2 ? r*.45 : r; c.lineTo(x+q*Math.cos(a), y+q*Math.sin(a)); } c.closePath(); }
+function drawDeer(c, p) {
+  const bob = still || p.dizzy || p.pause > 0 ? 0 : Math.sin(p.ph*10), flip = Math.cos(p.a) < 0 ? -1 : 1;
+  c.save(); c.translate(p.x, p.y); c.scale(flip*1.15, 1.15); c.lineWidth = 2.5; c.strokeStyle = INK; c.lineJoin = 'round';
+  c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0, 16, 16, 4, 0, 0, 7); c.fill();
+  c.fillStyle = '#6d4426'; for (const [lx, s] of [[-10, 1], [-5, -1], [5, 1], [10, -1]]) { rr(c, lx-2+bob*s*2, 4, 5, 12, 2); c.fill(); c.stroke(); }
+  c.fillStyle = '#a0683a'; c.beginPath(); c.ellipse(0, 1, 15, 9, 0, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(-14, -2, 3.5, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = '#e53935'; rr(c, 6, -5, 5, 13, 2); c.fill(); c.fillStyle = '#ffc93c'; c.beginPath(); c.arc(8.5, 9, 3, 0, 7); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(13, -16); c.lineTo(9, -27); c.moveTo(11, -22); c.lineTo(5, -25); c.moveTo(18, -16); c.lineTo(22, -27); c.moveTo(20, -22); c.lineTo(26, -25);
+  c.lineWidth = 5; c.stroke(); c.strokeStyle = '#d9b382'; c.lineWidth = 2; c.stroke(); c.strokeStyle = INK; c.lineWidth = 2.5;
+  c.fillStyle = p.angry ? '#d2694a' : '#a0683a'; c.beginPath(); c.ellipse(17, -9, 9, 7.5, 0, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = p.rudolph ? '#ff2d2d' : INK; c.beginPath(); c.arc(26, -8, p.rudolph ? 4.5 : 3, 0, 7); c.fill(); if (p.rudolph) c.stroke();
+  c.fillStyle = INK; c.fillRect(16, -13, 2.5, p.angry ? 2 : 3.5);
+  c.scale(flip, 1);
+  if (p.dizzy && !p.angry) for (let i = 0; i < 3; i++) { const a = p.ph*6+i*2.09; c.fillStyle = '#ffc93c'; c.lineWidth = 1.5; star(c, flip*17+Math.cos(a)*15, -30+Math.sin(a)*5, 6); c.fill(); c.stroke(); }
+  if (p.angry) { c.fillStyle = '#fff'; c.lineWidth = 2.5; rr(c, -30, -58, 64, 22, 8); c.fill(); c.stroke(); c.fillStyle = '#e53935'; c.font = `800 15px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SNORT!!', 2, -46); }
+  c.restore();
+}
+function drawPerson(c, p) {
+  if (p.kind === 'deer') return drawDeer(c, p);
+  const k = p.kind, kid = k === 'skate' || k === 'trike', vis = k === 'bike' || k === 'cart' || k === 'carry';
+  const sc = k === 'santa' ? 1.5 : kid ? 1 : 1.2, bob = still || p.dizzy || !p.sp ? 0 : Math.sin(p.ph*9)*1.5;
+  c.save(); c.translate(p.x, p.y); c.lineWidth = 2.5; c.strokeStyle = INK;
+  c.save(); c.rotate(p.a);
+  if (k === 'skate') { c.fillStyle = '#ff9f43'; rr(c, -16, -6, 32, 12, 6); c.fill(); c.stroke(); }
+  if (k === 'trike') { c.fillStyle = INK; c.fillRect(8, -3, 11, 6); c.fillRect(-15, -13, 10, 5); c.fillRect(-15, 8, 10, 5); c.fillStyle = '#4fc3f7'; rr(c, -11, -8, 22, 16, 5); c.fill(); c.stroke(); }
+  if (k === 'bike') { c.fillStyle = INK; rr(c, -25, -3, 50, 6, 3); c.fill(); c.fillStyle = '#ffc93c'; c.fillRect(9, -11, 4, 22); }
+  if (k === 'cart') for (const o of [24, 46, 68]) { c.fillStyle = '#dfe6ea'; rr(c, o-10, -11, 20, 22, 3); c.fill(); c.stroke(); c.beginPath(); c.moveTo(o-10, -4); c.lineTo(o+10, -4); c.moveTo(o-10, 4); c.lineTo(o+10, 4); c.stroke(); }
+  c.restore();
+  if (k === 'clean') {
+    c.fillStyle = 'rgba(190,235,255,.5)'; c.beginPath(); c.ellipse(20, 14, 20, 9, 0, 0, 7); c.fill();
+    c.fillStyle = '#ffc93c'; c.beginPath(); c.moveTo(-28, 16); c.lineTo(-20, -2); c.lineTo(-12, 16); c.closePath(); c.fill(); c.stroke();
+    const mx = 20+(still ? 0 : Math.sin(p.ph*4)*10); c.beginPath(); c.moveTo(8, 2); c.lineTo(mx, 14); c.stroke(); c.fillStyle = '#fff'; rr(c, mx-7, 11, 14, 7, 3); c.fill(); c.stroke();
+  }
+  if (k === 'santa') {
+    c.fillStyle = '#8d5a2b'; c.beginPath(); c.arc(-16, 4, 10, 0, 7); c.fill(); c.stroke(); }
+  c.scale(sc, sc); c.translate(0, bob);
+  c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0, 15, 11, 4, 0, 0, 7); c.fill();
+  c.fillStyle = vis ? '#c6ff00' : k === 'clean' ? '#1e88e5' : p.col; rr(c, -9, -5, 18, 20, 7); c.fill(); c.stroke();
+  if (vis) { c.fillStyle = '#9e9e9e'; c.fillRect(-8, 3, 16, 3); }
+  if (k === 'santa') { c.fillStyle = '#fff'; c.fillRect(-9, 4, 18, 4); c.fillStyle = INK; c.fillRect(-9, 8, 18, 3); }
+  if (k === 'shopper') for (const [bx, col] of [[-15, '#ffc93c'], [8, '#e53935']]) { c.fillStyle = col; rr(c, bx, 3, 8, 10, 2); c.fill(); c.stroke(); }
+  c.fillStyle = p.angry ? '#ff6b5e' : p.skin; c.beginPath(); c.arc(0, -12, 9, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = INK;
+  if (p.dizzy && !p.angry) { c.font = `800 8px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('x', -4, -12); c.fillText('x', 4, -12); }
+  else { c.fillRect(-5, -14, 2.5, p.angry ? 2 : 3.5); c.fillRect(2.5, -14, 2.5, p.angry ? 2 : 3.5); if (p.angry) { c.fillRect(-4, -7, 8, 2); } }
+  if (k === 'santa') {
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(0, -9, 9, .1, 3.04); c.fill(); c.stroke();
+    c.fillStyle = '#e53935'; c.beginPath(); c.moveTo(-9, -17); c.lineTo(9, -17); c.lineTo(7, -30); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; rr(c, -10, -20, 20, 5, 2); c.fill(); c.stroke(); c.beginPath(); c.arc(8, -31, 4, 0, 7); c.fill(); c.stroke();
+  }
+  if (p.hat && (k === 'shopper' || k === 'lost' || k === 'clean')) {
+    c.fillStyle = '#e53935'; c.beginPath(); c.moveTo(-9, -17); c.lineTo(9, -17); c.lineTo(8, -29); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; rr(c, -10, -20, 20, 5, 2); c.fill(); c.stroke(); c.beginPath(); c.arc(9, -29, 3.5, 0, 7); c.fill(); c.stroke();
+  }
+  if (k === 'skate') { c.fillStyle = '#e53935'; c.beginPath(); c.arc(0, -14, 9, 3.14, 6.28); c.fill(); c.stroke(); c.fillRect(0, -15, 12, 3); }
+  if (k === 'trike') { c.fillStyle = '#ffc93c'; c.beginPath(); c.arc(0, -14, 9.5, 3.14, 6.28); c.fill(); c.stroke(); }
+  if (k === 'bike' || k === 'cart') { c.fillStyle = '#ffc93c'; c.beginPath(); c.arc(0, -15, 8, 3.14, 6.28); c.fill(); c.stroke(); }
+  if (k === 'carry') { c.fillStyle = '#c69c6d'; rr(c, -10, -12, 20, 13, 2); c.fill(); c.stroke(); rr(c, -8, -24, 16, 12, 2); c.fill(); c.stroke(); }
+  if (k === 'lost' && !p.dizzy) { c.fillStyle = '#fff'; c.beginPath(); c.arc(13, -27, 9, 0, 7); c.fill(); c.stroke(); c.fillStyle = INK; c.font = `800 14px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 13, -26); }
+  if (p.dizzy && !p.angry) for (let i = 0; i < 3; i++) { const a = p.ph*6+i*2.09; c.fillStyle = '#ffc93c'; c.lineWidth = 1.5; star(c, Math.cos(a)*15, -27+Math.sin(a)*5, 6); c.fill(); c.stroke(); }
+  if (p.angry) { c.fillStyle = '#fff'; c.lineWidth = 2.5; rr(c, 10, -46, 50, 22, 8); c.fill(); c.stroke(); c.fillStyle = '#e53935'; c.font = `800 15px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('HEY!!', 35, -34); }
+  c.restore();
+}
+function drawWorld() {
+  for (const m of movers) {
+    drawCar(g, m.x, m.y, m.a, m.c, m.top);
+    if (m.state === 'blink' || m.state === 'reverse') {
+      const on = still || Math.sin(state.time*14) > 0, c = Math.cos(m.a), s = Math.sin(m.a);
+      g.fillStyle = on ? '#fff' : '#ff9f43';
+      for (const w of [-12, 12]) { g.beginPath(); g.arc(m.x-c*40-s*w, m.y-s*40+c*w, 5, 0, 7); g.fill(); }
+      if (m.state === 'blink') { g.font = `800 18px ${FONT}`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = INK; g.fillStyle = '#fff'; g.strokeText('beep beep', m.x, m.y-30); g.fillText('beep beep', m.x, m.y-30); }
+    }
+  }
+  const zone = state.santa;
+  if (zone && state.mode === 'play') {      // the gold ring: stop the car inside it
+    g.fillStyle = zone.inside ? 'rgba(255,201,60,.38)' : 'rgba(255,201,60,.2)'; g.beginPath(); g.arc(zone.x, zone.y, SANTA_R, 0, 7); g.fill();
+    g.strokeStyle = '#ffc93c'; g.lineWidth = 7; g.setLineDash([22, 14]); g.lineDashOffset = still ? 0 : -state.time*30; g.stroke(); g.setLineDash([]);
+    if (zone.near > 0) { g.strokeStyle = '#fff'; g.lineWidth = 9; g.beginPath(); g.arc(zone.x, zone.y, SANTA_R, -1.57, -1.57+6.28*Math.min(1, zone.near/.8)); g.stroke(); }
+  }
+  drawCar(g, car.x, car.y, car.a, '#e53935', 'tree', true);
+  for (const p of people.slice().sort((a, b) => a.y-b.y)) drawPerson(g, p);
+  const s = state.santa;
+  if (s) {
+    drawPerson(g, s);
+    g.fillStyle = '#fff'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, s.x+18, s.y-70, 96, 28, 10); g.fill(); g.stroke();
+    g.fillStyle = '#b3201a'; g.font = `800 18px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Ho ho ho!', s.x+66, s.y-55);
+    if (state.mode === 'play') {
+      const tip = !s.inside ? 'Stop your car inside the gold ring' : Math.abs(car.v) >= 6 ? 'Now stop!' : 'Hold still...';
+      g.font = `800 22px ${FONT}`; g.lineWidth = 5; g.strokeStyle = INK; g.fillStyle = '#ffc93c'; g.strokeText(tip, s.x, s.y+SANTA_R+24); g.fillText(tip, s.x, s.y+SANTA_R+24);
+    }
+  }
+  if (state.mode === 'ticket') {
+    const c = state.cine;
+    if (c < 1.4 && s) {
+      const t = Math.min(1, c/1.1), x = s.x+(car.x-s.x)*t, y = s.y+(car.y-s.y)*t-Math.sin(t*3.14)*60;
+      g.save(); g.translate(x, y); g.rotate(still ? 0 : c*6); g.fillStyle = '#ffc93c'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, -24, -13, 48, 26, 5); g.fill(); g.stroke();
+      g.fillStyle = INK; g.font = `800 12px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('VALET', 0, 1); g.restore();
+    }
+    if (c >= 1.4 && c < 2.8) { const t = Math.min(1, (c-1.4)/1.2); drawPerson(g, {kind:'valet', x:1525+(car.x-1525)*t, y:1046+(car.y+32-1046)*t, a:0, ph:c, sp:1, col:'#3e2723', skin:'#f1c27d'}); }
+  }
+}
+function overlay(d, vw, vh) {     // screen-space snow and messages
+  g.setTransform(d, 0, 0, d, 0, 0);
+  g.fillStyle = 'rgba(255,255,255,.8)';
+  for (let i = 0; i < 70; i++) {
+    const t = still ? 0 : state.time, sp = 22+(i%5)*9, x = ((i*137.5+Math.sin(t*.7+i)*18) % vw+vw) % vw, y = (i*89.3+t*sp) % (vh+20)-10;
+    g.beginPath(); g.arc(x, y, 1.5+(i%3), 0, 7); g.fill();
+  }
+  if (state.mode === 'ticket') {
+    const a = Math.max(0, 1-Math.abs(state.cine-1.4)*3); if (a) { g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(0, 0, vw, vh); }
+    banner(state.cine < 1.4 ? 'Golden ticket!' : 'Welcome to the valet!', vh*.2, 40, vw);
+  } else if (state.toast) banner(state.toast.text, 34, 20, vw);
+}
+function banner(text, y, size, vw) {
+  size = Math.min(size, vw/text.length*1.9);
+  g.font = `800 ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = size/4; g.strokeStyle = INK; g.fillStyle = '#ffc93c';
+  g.strokeText(text, vw/2, y); g.fillText(text, vw/2, y);
+}
+function drawMap() {
+  const m = $('mapCv'), d = devicePixelRatio || 1, w = m.clientWidth; if (!w) return;
+  if (m.width !== Math.round(w*d)) { m.width = Math.round(w*d); m.height = Math.round(w*d*H/W); }
+  const c = m.getContext('2d'), k = m.width/W, t = state.door, tx = t.west ? 300 : t.x, ty = t.west ? t.y : 1050;
+  c.setTransform(k, 0, 0, k, 0, 0); c.drawImage(layer, 0, 0, W, H);
+  c.strokeStyle = '#ffc93c'; c.lineWidth = 14; c.beginPath(); c.arc(tx, ty, 70, 0, 7); c.stroke();
+  c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 10; c.beginPath(); c.arc(car.x, car.y, 34+(still ? 0 : Math.sin(state.time*6)*6), 0, 7); c.fill(); c.stroke();
+  c.fillStyle = '#e53935'; c.beginPath(); c.arc(car.x, car.y, 20, 0, 7); c.fill();
+  c.font = `800 60px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 14;
+  for (const [text, x, y] of [['You', car.x, car.y+(car.y < 150 ? 80 : -70)], ['Your entrance', Math.max(260, Math.min(W-260, tx)), ty-110]]) { c.fillStyle = '#fff'; c.strokeText(text, x, y); c.fillText(text, x, y); }
+}
+function openMap() { if (state.mode !== 'play') return; state.mapOpen = true; $('mapCard').classList.add('on'); $('mapClose').focus(); }
+function closeMap() { if (!state.mapOpen) return; state.mapOpen = false; $('mapCard').classList.remove('on'); if (state.mode === 'play') cv.focus(); }
+
+// ---------- sound ----------
+const NOTE = {C:261.63, D:293.66, E:329.63, F:349.23, G:392};
+const TUNE = 'E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4'
+  .split(' ').map(n => [NOTE[n[0]], +n.slice(1)]);
+const BASS = [130.81,130.81,130.81,130.81,174.61,130.81,146.83,196,130.81,130.81,130.81,130.81,174.61,130.81,196,130.81], BEAT = .29;
+const snd = {on:true, ctx:null, i:0, at:0, beat:0};
+function tone(f, t, len, vol, type) {
+  const a = snd.ctx, o = a.createOscillator(), v = a.createGain();
+  o.type = type; o.frequency.value = f; v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.001, t+len);
+  o.connect(v); v.connect(snd.out); o.start(t); o.stop(t+len+.02);
+}
+function jingle(t) {               // a short sleigh-bell shake
+  const a = snd.ctx, s = a.createBufferSource(), f = a.createBiquadFilter(), v = a.createGain();
+  s.buffer = snd.noise; f.type = 'highpass'; f.frequency.value = 6000; v.gain.setValueAtTime(.05, t); v.gain.exponentialRampToValueAtTime(.001, t+.09);
+  s.connect(f); f.connect(v); v.connect(snd.out); s.start(t); s.stop(t+.1);
+}
+function music() {                 // keep about half a second of Jingle Bells queued up
+  const a = snd.ctx; if (!a || !snd.on || snd.hold || a.state !== 'running') return;
+  if (snd.at < a.currentTime) { snd.at = a.currentTime+.05; snd.i = 0; snd.beat = 0; }
+  while (snd.at < a.currentTime+.5) {
+    const [f, len] = TUNE[snd.i], t = snd.at;
+    tone(f*2, t, len*BEAT*.95, .09, 'triangle'); tone(f*4, t, Math.min(.25, len*BEAT), .03, 'sine');
+    for (let b = Math.ceil(snd.beat-1e-6); b < snd.beat+len-1e-6; b++) { const bt = t+(b-snd.beat)*BEAT; jingle(bt); if (b%2 === 0) tone(BASS[(b>>2)%16], bt, BEAT*1.8, .07, 'triangle'); }
+    snd.at += len*BEAT; snd.beat += len; snd.i++;
+    if (snd.i === TUNE.length) { snd.i = 0; snd.beat = 0; }
+  }
+}
+function soundOn() {               // must be called from a click
+  snd.hold = false;
+  try {
+    if (!snd.ctx) {
+      const a = snd.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      snd.out = a.createGain(); snd.out.connect(a.destination);
+      snd.noise = a.createBuffer(1, 4410, 44100); const d = snd.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2-1;
+      setInterval(music, 120);
+    }
+    snd.out.gain.value = snd.on ? 1 : 0;
+    snd.ctx.resume().then(music).catch(() => {});
+  } catch (e) {}
+}
+function sfx(kind) {
+  const a = snd.ctx; if (!a || !snd.on || a.state !== 'running') return;
+  const t = a.currentTime;
+  if (kind === 'bump') { tone(90, t, .25, .3, 'square'); tone(60, t+.05, .3, .3, 'sawtooth'); }
+  if (kind === 'hit') [392, 330, 262, 196].forEach((f, i) => tone(f, t+i*.16, .3, .2, 'sawtooth'));
+  if (kind === 'win') [523, 659, 784, 1047].forEach((f, i) => tone(f, t+i*.11, .5, .18, 'triangle'));
+  if (kind === 'ticket') [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(f, t+i*.08, .6, .15, 'sine'));
+  if (kind === 'lose') [330, 294, 262, 196].forEach((f, i) => tone(f, t+i*.25, .5, .2, 'triangle'));
+  if (kind === 'beep') { tone(880, t, .09, .08, 'square'); tone(880, t+.16, .09, .08, 'square'); }
+  if (kind === 'hoho') [196, 175, 147].forEach((f, i) => tone(f, t+i*.22, .25, .25, 'sawtooth'));
+}
+
+// ---------- end-of-round scenes ----------
+// To use real footage, put a clip beside this page and name it here, for example parked:'clips/parked.mp4'. Empty means the drawn scene plays.
+const CLIPS = {parked:'', valet:'clips/valet.mp4', arrest:'', deer:'clips/deer.mp4', skate:'clips/skate.mp4', trike:'clips/trike.mp4', timeup:''};
+// Kids are never shown hurt: no dizzy stars, and a gentler message to go with their clip.
+const CUTE = {skate:'Phew! The kid on the skateboard hopped right over your bonnet and skated off laughing.', trike:'Phew! The little one on the tricycle stopped right at your bumper and gave you a big smile.'};
+function sideCar(c, x, y, col, kind, t) {
+  c.save(); c.translate(x, y); c.lineWidth = 3; c.strokeStyle = INK; c.lineJoin = 'round';
+  c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 20, 58, 6, 0, 0, 7); c.fill();
+  c.fillStyle = col; c.beginPath(); c.moveTo(-30, -8); c.lineTo(-20, -30); c.lineTo(18, -30); c.lineTo(32, -8); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#bfe9ff'; c.beginPath(); c.moveTo(-22, -9); c.lineTo(-15, -25); c.lineTo(-2, -25); c.lineTo(-2, -9); c.closePath(); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(3, -9); c.lineTo(3, -25); c.lineTo(15, -25); c.lineTo(25, -9); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = col; rr(c, -56, -10, 112, 26, 10); c.fill(); c.stroke();
+  if (kind === 'police') { c.fillStyle = '#1f9d55'; c.fillRect(-54, 0, 108, 6); c.fillStyle = Math.sin(t*14) > 0 ? '#ff3b30' : '#2f6bff'; rr(c, -12, -38, 24, 9, 4); c.fill(); c.stroke();
+    c.fillStyle = INK; c.font = `800 9px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('POLICE', 0, -4); }
+  if (kind === 'tree') { c.fillStyle = '#2e9e4f'; c.beginPath(); c.moveTo(30, -35); c.lineTo(-26, -44); c.lineTo(-26, -30); c.closePath(); c.fill(); c.stroke(); }
+  c.fillStyle = '#fff6b0'; rr(c, 48, -4, 7, 7, 2); c.fill();
+  for (const wx of [-34, 34]) { c.fillStyle = INK; c.beginPath(); c.arc(wx, 16, 11, 0, 7); c.fill(); c.fillStyle = '#cfd8dc'; c.beginPath(); c.arc(wx, 16, 5, 0, 7); c.fill(); }
+  c.restore();
+}
+function palm(c, x, y, k) {
+  c.save(); c.translate(x, y); c.scale(k, k); c.strokeStyle = INK; c.lineWidth = 3;
+  c.fillStyle = '#a9743f'; c.beginPath(); c.moveTo(-5, 0); c.quadraticCurveTo(-9, -45, -2, -88); c.lineTo(5, -88); c.quadraticCurveTo(0, -45, 6, 0); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#2e9e4f'; for (let i = 0; i < 6; i++) { const a = -2.9+i*.53; c.beginPath(); c.moveTo(1, -88); c.quadraticCurveTo(Math.cos(a)*30, -88+Math.sin(a)*42, Math.cos(a)*50, -88+Math.sin(a)*18+14); c.quadraticCurveTo(Math.cos(a)*24, -88+Math.sin(a)*14, 1, -88); c.fill(); c.stroke(); }
+  c.restore();
+}
+function drawScene(c, kind, t) {
+  const night = kind === 'timeup', W2 = 640, H2 = 360;
+  if (still) t = 1.2;
+  c.setTransform(c.canvas.width/W2, 0, 0, c.canvas.height/H2, 0, 0); c.lineJoin = 'round';
+  const sky = c.createLinearGradient(0, 0, 0, 300); sky.addColorStop(0, night ? '#1b2350' : '#6ec6ff'); sky.addColorStop(1, night ? '#f08a5d' : '#ffe9c7');
+  c.fillStyle = sky; c.fillRect(0, 0, W2, H2);
+  c.fillStyle = night ? '#fff7d6' : '#fff3a6'; c.beginPath(); c.arc(night ? 90 : 520, night ? 60 : 62, 30, 0, 7); c.fill();
+  if (night) { c.fillStyle = '#fff'; for (let i = 0; i < 40; i++) c.fillRect((i*97)%W2, (i*53)%150, 2, 2); }
+  // far skyline with the sail-shaped hotel
+  c.fillStyle = night ? '#3a3f73' : '#a9cde6';
+  for (const [x, w, h] of [[120, 22, 70], [150, 16, 95], [175, 26, 60], [420, 20, 80], [448, 14, 110], [470, 24, 64]]) c.fillRect(x, 205-h, w, h);
+  c.beginPath(); c.moveTo(40, 205); c.lineTo(40, 110); c.quadraticCurveTo(84, 150, 78, 205); c.closePath(); c.fill();
+  // Ski Dubai slope rising over the mall
+  const tube = c.createLinearGradient(330, 0, 620, 0); tube.addColorStop(0, '#eef3f7'); tube.addColorStop(1, '#9fb2c2');
+  c.strokeStyle = INK; c.lineWidth = 4; c.fillStyle = '#8795a3';
+  for (const x of [430, 500, 570]) { c.fillRect(x-5, 215-(x-330)*.5, 10, (x-330)*.5); c.strokeRect(x-5, 215-(x-330)*.5, 10, (x-330)*.5); }
+  c.fillStyle = tube; c.beginPath(); c.moveTo(300, 222); c.lineTo(392, 222); c.lineTo(630, 92); c.lineTo(630, 40); c.lineTo(570, 40); c.closePath(); c.fill(); c.stroke();
+  c.save(); c.translate(470, 138); c.rotate(-.5); c.fillStyle = '#1565c0'; c.font = `800 26px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Ski Dubai', 0, 0); c.restore();
+  // metro viaduct and train
+  c.fillStyle = '#b8c1c9'; c.lineWidth = 3; for (const x of [70, 230, 390, 550]) { c.fillRect(x-6, 180, 12, 40); c.strokeRect(x-6, 180, 12, 40); }
+  c.fillRect(0, 172, W2, 10); c.strokeRect(-4, 172, W2+8, 10);
+  const tx = (t*110)%980-260; c.fillStyle = '#fff'; rr(c, tx, 152, 210, 20, 9); c.fill(); c.stroke(); c.fillStyle = '#1e88e5'; c.fillRect(tx+6, 164, 198, 5);
+  c.fillStyle = '#263238'; for (let i = 0; i < 9; i++) c.fillRect(tx+12+i*22, 156, 15, 6);
+  // the mall front with its glass dome
+  const glass = c.createLinearGradient(0, 150, 0, 215); glass.addColorStop(0, '#e8f8ff'); glass.addColorStop(1, '#7fc4e8');
+  c.fillStyle = glass; c.lineWidth = 4; c.beginPath(); c.arc(210, 215, 52, 3.14, 6.28); c.closePath(); c.fill(); c.stroke();
+  c.lineWidth = 2; for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(210, 215); c.lineTo(210+52*Math.cos(3.14+i*.523), 215+52*Math.sin(3.14+i*.523)); c.stroke(); }
+  c.lineWidth = 4; c.fillStyle = night ? '#d9c39a' : '#f3dfba'; c.fillRect(-6, 212, 420, 92); c.strokeRect(-6, 212, 420, 92);
+  c.fillStyle = night ? '#c4ab7e' : '#e2c896'; c.fillRect(-6, 212, 420, 12);
+  c.fillStyle = night ? '#ffe9a8' : '#bfe9ff'; c.lineWidth = 3;
+  for (const x of [24, 68, 112, 308, 352]) { c.beginPath(); c.moveTo(x, 290); c.lineTo(x, 262); c.arc(x+14, 262, 14, 3.14, 6.28); c.lineTo(x+28, 290); c.closePath(); c.fill(); c.stroke(); }
+  c.fillStyle = '#b3201a'; rr(c, 150, 228, 120, 20, 6); c.fill(); c.stroke();
+  c.fillStyle = '#fff'; c.font = `800 11px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Mall of the Emirates', 210, 239);
+  c.fillStyle = '#7fc4e8'; c.beginPath(); c.moveTo(176, 304); c.lineTo(176, 276); c.arc(210, 276, 34, 3.14, 6.28); c.lineTo(244, 304); c.closePath(); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(210, 244); c.lineTo(210, 304); c.stroke();
+  for (let i = 0, x = 4; x < 412; x += 17, i++) { c.fillStyle = Math.sin(t*5+i*1.7) > -.3 ? ['#ff5a4f','#ffc93c','#7ed957','#4fc3f7'][i%4] : '#8a7a66'; c.beginPath(); c.arc(x, 227+Math.sin(i)*2, 3.5, 0, 7); c.fill(); }
+  // road, palms
+  c.fillStyle = '#5b6470'; c.fillRect(0, 304, W2, 56); c.fillStyle = '#d8c7a6'; c.fillRect(0, 300, W2, 8);
+  c.strokeStyle = '#ffe9a8'; c.lineWidth = 3; c.setLineDash([22, 18]); c.beginPath(); c.moveTo(0, 338); c.lineTo(W2, 338); c.stroke(); c.setLineDash([]); c.strokeStyle = INK;
+  palm(c, 138, 304, .8); palm(c, 292, 304, .9); palm(c, 600, 306, 1.1);
+  const who = (kind2, x, y, more) => { c.save(); c.translate(x, y); c.scale(1.9, 1.9); drawPerson(c, Object.assign({kind:kind2, x:0, y:0, a:0, ph:t, sp:1, col:'#4fc3f7', skin:'#f1c27d', hat:true}, more)); c.restore(); };
+  if (kind === 'parked') {
+    sideCar(c, 500, 322, '#e53935', 'tree', t);
+    const k = Math.min(1, (t%6)/4); who('shopper', 440-k*210, 318-k*16, {sp:k < 1 ? 1 : 0});
+    c.fillStyle = '#1565c0'; rr(c, 546, 250, 30, 30, 6); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.font = `800 22px ${FONT}`; c.fillText('P', 561, 266); c.fillRect(559, 280, 4, 26);
+  }
+  if (kind === 'valet') {
+    c.fillStyle = '#c62828'; c.beginPath(); c.moveTo(186, 304); c.lineTo(234, 304); c.lineTo(290, 360); c.lineTo(130, 360); c.closePath(); c.fill(); c.stroke();
+    sideCar(c, 420+Math.min(1, t/3)*130, 326, '#e53935', 'tree', t);
+    who('valet', 300, 322, {col:'#3e2723', hat:false}); who('shopper', 210, 328, {});
+    for (let i = 0; i < 26; i++) { const y = (i*47+t*70)%330; c.fillStyle = ['#ffc93c','#fff','#ff5a4f','#7ed957'][i%4]; c.save(); c.translate((i*89)%W2+Math.sin(t*2+i)*12, y); c.rotate(t*3+i); c.fillRect(-5, -3, 10, 6); c.restore(); }
+    c.save(); c.translate(320, 96+Math.sin(t*3)*5); c.rotate(-.1); c.fillStyle = '#ffc93c'; c.lineWidth = 4; rr(c, -70, -24, 140, 48, 10); c.fill(); c.stroke(); c.fillStyle = INK; c.font = `800 20px ${FONT}`; c.fillText('Golden ticket', 0, 1); c.restore();
+  }
+  if (kind === 'arrest') {
+    sideCar(c, 470, 326, '#e53935', 'tree', t); sideCar(c, 300+Math.max(0, 1-t/1.2)*-360, 328, '#fff', 'police', t);
+    who('shopper', 400, 318, {angry:true, dizzy:true}); who('bike', 232, 320, {col:'#2e7d32', hat:false, sp:0});
+    const fl = Math.sin(t*14) > 0; c.fillStyle = fl ? 'rgba(255,59,48,.13)' : 'rgba(47,107,255,.13)'; c.fillRect(0, 0, W2, H2);
+  }
+  if (kind === 'timeup') {
+    sideCar(c, 760-(t*80)%900, 330, '#e53935', 'tree', t);
+    c.fillStyle = INK; c.lineWidth = 4; rr(c, 500, 214, 104, 56, 10); c.fill(); c.fillStyle = Math.sin(t*6) > 0 ? '#ff5a4f' : '#7a1f1a'; c.font = `800 34px ${FONT}`; c.fillText('0:00', 552, 244); c.fillStyle = INK; c.fillRect(548, 270, 8, 34);
+  }
+}
+
+// ---------- screens ----------
+const $ = id => document.getElementById(id);
+function clock() { const m = Math.max(0, Math.ceil(state.t/ROUND*240)); return Math.floor(m/60)+':'+String(m%60).padStart(2,'0'); }
+function hud() {
+  $('hudDoor').textContent = `${state.door.id}-2 · ${state.door.near}`;
+  $('hudClock').textContent = clock();
+  $('hudBumps').textContent = state.bumps;
+  $('clockBox').className = state.t < ROUND/8 ? 'low' : '';
+}
+function finish(r) {
+  closeMap(); state.mode = 'end'; car.v = 0; hud();
+  const bonus = Math.round(state.t/ROUND*240);
+  let title, text, base = 0;
+  if (r.arrest) {
+    title = 'You are under arrest!';
+    text = CUTE[r.arrest.kind] ? CUTE[r.arrest.kind]+' The police were less amused and took you away. Game over.'
+      : `You bumped into ${NAMES[r.arrest.kind]}. They saw stars, then they got very angry, and the police took you away. Game over.`;
+  } else if (r.valet) {
+    title = 'Golden ticket! You win!'; base = 2000;
+    text = 'Santa\u2019s golden ticket whisked you straight to the valet at Entrance B. The valet parked your car and you strolled right in.';
+  } else if (r.bay) {
+    const d = walk(r.bay, state.door);
+    base = Math.round(Math.max(100, Math.min(1000, 1000-(d-100)*.5)));
+    title = base >= 800 ? 'Front-row parking!' : base >= 500 ? 'Parked!' : 'Parked... miles away';
+    text = `You are a ${Math.round(d/10)} m walk from Entrance ${state.door.id}-2.`;
+  } else {
+    title = 'Time is up!';
+    text = 'Your 4 free hours ran out before you found a bay. Everyone else is already eating Christmas dinner.';
+  }
+  sfx(base ? 'win' : r.arrest ? 0 : 'lose');
+  $('endTitle').textContent = title; $('endText').textContent = text; $('endScore').innerHTML = '';
+  if (base) {
+    const total = base+bonus; let best = total;
+    try { best = Math.max(total, +localStorage.getItem('moeParkBest') || 0); localStorage.setItem('moeParkBest', best); } catch (e) {}
+    $('endScore').innerHTML = `<div class="big">${total} points</div><table>
+      <tr><td>${r.valet ? 'Golden ticket' : 'Close to your entrance'}</td><td>${base}</td></tr>
+      <tr><td>Time left (${clock()})</td><td>+${bonus}</td></tr>
+      <tr><td>Insurance claims</td><td>${state.bumps}</td></tr>
+      <tr><td>Your best</td><td>${best}</td></tr></table>`;
+  }
+  state.scene = r.arrest ? (CLIPS[r.arrest.kind] ? r.arrest.kind : 'arrest') : r.valet ? 'valet' : r.bay ? 'parked' : 'timeup'; state.sceneAt = state.time;
+  const clip = CLIPS[state.scene], vid = $('sceneVid');
+  $('sceneCv').hidden = !!clip; vid.hidden = !clip;
+  if (clip) {       // stop the tune completely while a clip plays
+    vid.src = clip; vid.muted = !snd.on; snd.hold = true;
+    if (snd.ctx) { snd.out.gain.cancelScheduledValues(0); snd.out.gain.value = 0; setTimeout(() => { if (snd.hold) snd.ctx.suspend().catch(() => {}); }, 900); }
+    vid.play().catch(() => {});
+  }      // the tune pauses while a clip plays
+  $('endCard').classList.add('on'); $('againBtn').focus();
+}
+function start() {
+  soundOn(); $('sceneVid').pause();
+  if (state.mode === 'end') newRound();
+  state.mode = 'play';
+  $('startCard').classList.remove('on'); $('endCard').classList.remove('on');
+  cv.focus(); state.away = false;
+}
+
+// ---------- drawing ----------
+const cv = $('c'), g = cv.getContext('2d'), INK = '#231815', FONT = '"Baloo 2",system-ui,sans-serif';
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SS = 1.5, layer = document.createElement('canvas'); layer.width = W*SS; layer.height = H*SS;
+const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+function drawCar(c, x, y, a, col, top, hero) {
+  c.save(); c.translate(x, y); c.rotate(a);
+  c.fillStyle = 'rgba(0,0,0,.25)'; rr(c, -CAR_L/2+3, -CAR_W/2+5, CAR_L, CAR_W, 12); c.fill();
+  c.fillStyle = INK; for (const wx of [-24, 22]) for (const wy of [-CAR_W/2-2, CAR_W/2-4]) c.fillRect(wx-7, wy, 14, 6);
+  c.fillStyle = col; c.strokeStyle = INK; c.lineWidth = 3; rr(c, -CAR_L/2, -CAR_W/2, CAR_L, CAR_W, 12); c.fill(); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.28)'; rr(c, -CAR_L/2+5, -CAR_W/2+4, CAR_L-10, 7, 4); c.fill();
+  c.fillStyle = '#bfe9ff'; c.lineWidth = 2;
+  rr(c, 8, -CAR_W/2+6, 13, CAR_W-12, 4); c.fill(); c.stroke();
+  rr(c, -26, -CAR_W/2+7, 9, CAR_W-14, 3); c.fill(); c.stroke();
+  c.fillStyle = '#fff6b0'; for (const wy of [-13, 8]) { rr(c, CAR_L/2-6, wy, 5, 6, 2); c.fill(); }
+  c.fillStyle = '#ff5a4f'; for (const wy of [-13, 8]) { rr(c, -CAR_L/2+1, wy, 4, 6, 2); c.fill(); }
+  if (top === 'gift') {
+    c.fillStyle = '#ffc93c'; rr(c, -18, -9, 18, 18, 3); c.fill(); c.stroke();
+    c.fillStyle = '#c62828'; c.fillRect(-11, -9, 4, 18); c.fillRect(-18, -2, 18, 4);
+  }
+  if (top === 'tree') {
+    c.fillStyle = '#2e9e4f'; c.beginPath(); c.moveTo(24, 0); c.lineTo(-22, -11); c.lineTo(-22, 11); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#8d5a2b'; c.fillRect(-29, -3, 8, 6);
+    if (hero) { c.fillStyle = '#ffc93c'; for (const [px,py] of [[8,-2],[-4,4],[-14,-5],[-12,6]]) { c.beginPath(); c.arc(px, py, 2.2, 0, 7); c.fill(); } }
+  }
+  c.restore();
+}
+function oval(c, x, y, text) {
+  c.fillStyle = '#b3201a'; c.strokeStyle = INK; c.lineWidth = 4;
+  c.beginPath(); c.ellipse(x, y, 66, 40, 0, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = '#fff'; c.font = `700 34px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, y+2);
+}
+function paintStatic() {
+  const c = layer.getContext('2d'); c.setTransform(SS, 0, 0, SS, 0, 0);
+  c.fillStyle = '#5b6470'; c.fillRect(0, 0, W, H);
+  // driving lanes: lighter, with dashes and arrows
+  c.fillStyle = '#69737f';
+  for (const [x,y,w,h] of [[0,0,W,150],[0,500,2290,102],[0,932,2000,118],[0,1050,205,450]]) c.fillRect(x, y, w, h);
+  c.strokeStyle = '#ffe9a8'; c.lineWidth = 4; c.setLineDash([30, 26]);
+  for (const [x1,y1,x2,y2] of [[40,75,2360,75],[40,551,2250,551],[40,991,1960,991]]) { c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke(); }
+  c.setLineDash([]);
+  // direction arrows: two-way main roads, one-way bay aisles with a no-entry sign at the wrong end
+  const arrow = (x, y, a, k) => { c.save(); c.translate(x, y); c.rotate(a); c.scale(k, k); c.fillStyle = 'rgba(255,255,255,.8)';
+    c.beginPath(); c.moveTo(30, 0); c.lineTo(4, -17); c.lineTo(4, -6); c.lineTo(-30, -6); c.lineTo(-30, 6); c.lineTo(4, 6); c.lineTo(4, 17); c.closePath(); c.fill(); c.restore(); };
+  for (const [y, h] of [[75, 34], [551, 26], [991, 26]]) for (let x = 268; x < (y > 900 ? 1900 : 2250); x += 300) { arrow(x, y+h, 0, .8); arrow(x, y-h, Math.PI, .8); }
+  for (const x in ONEWAY) for (const [y0, y1] of [[152, 500], [602, 932]]) {
+    if (y0 > 600 && x > 2000) continue;
+    const d = ONEWAY[x], ax = +x;
+    for (const t of [.3, .7]) arrow(ax, y0+(y1-y0)*t, d*Math.PI/2, 1.25);
+    const ny = d > 0 ? y1-26 : y0+26;       // the end you must not enter from
+    c.fillStyle = '#e53935'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(ax, ny, 17, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; c.fillRect(ax-11, ny-4, 22, 8);
+  }
+  // bays
+  c.strokeStyle = '#f4f4f4'; c.lineWidth = 3;
+  for (const s of spots) {
+    c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(s.x+90, s.y); c.moveTo(s.x, s.y+s.h); c.lineTo(s.x+90, s.y+s.h);
+    const back = s.open < 0 ? s.x+90 : s.x; c.moveTo(back, s.y); c.lineTo(back, s.y+s.h); c.stroke();
+  }
+  for (const s of free) {
+    c.fillStyle = 'rgba(126,217,87,.22)'; c.fillRect(s.x+3, s.y+3, 84, s.h-6);
+    c.fillStyle = 'rgba(255,255,255,.75)'; c.font = `800 30px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('P', s.x+45, s.y+s.h/2+2);
+  }
+  // zebra crossings in front of the doors
+  c.fillStyle = '#f4f4f4';
+  for (const d of DOORS) for (let i = 0; i < 6; i++) d.west ? c.fillRect(20+i*32, d.y-30, 18, 60) : c.fillRect(d.x-45, 940+i*18, 90, 9);
+  // pillars
+  for (const p of pillars) {          // blue pillars, like the real garage
+    c.fillStyle = '#1e88e5'; c.strokeStyle = INK; c.lineWidth = 3; rr(c, p.x, p.y, p.w, p.h, 3); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; c.fillRect(p.x+3, p.y+p.h/2-2, p.w-6, 4);
+  }
+  for (const p of parked) drawCar(c, p.x, p.y, p.a, p.c, p.top);
+  // blue zone signs at the end of every row, lettered after the nearest entrance
+  let zone = {};
+  for (const [y, n] of [[138, 7], [946, 6], [514, 7], [588, 6]]) for (let k = 0; k < n; k++) {
+    const x = 190+300*k, L = x < 700 ? 'D' : x < 1200 ? 'C' : x < 1650 ? 'B' : 'A', label = L+(zone[L] = (zone[L] || 0)+1);
+    c.fillStyle = '#1e88e5'; c.strokeStyle = '#fff'; c.lineWidth = 3; rr(c, x-24, y-12, 48, 24, 6); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; c.font = `800 18px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, x, y+1);
+  }
+  // ramp tower
+  c.fillStyle = '#8a94a1'; c.strokeStyle = INK; c.lineWidth = 5; rr(c, 2290, 150, 110, 450, 10); c.fill(); c.stroke();
+  c.lineWidth = 8; c.strokeStyle = '#ffe9a8'; c.beginPath(); c.arc(2345, 375, 32, .6, 5.6); c.stroke();
+  c.fillStyle = '#fff'; c.font = `700 20px ${FONT}`; c.textAlign = 'center'; c.fillText('Ramp to', 2345, 450); c.fillText('Level 3', 2345, 474);
+  c.font = `800 44px ${FONT}`; c.fillStyle = 'rgba(255,255,255,.5)'; c.fillText('LEVEL 2', 330, 112);
+  // the mall
+  c.fillStyle = '#f6e4c4'; c.strokeStyle = INK; c.lineWidth = 6;
+  c.beginPath(); c.moveTo(300,1050); c.lineTo(2000,1050); c.lineTo(2000,600); c.lineTo(2400,600); c.lineTo(2400,1500); c.lineTo(300,1500); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#ead2a6'; c.fillRect(330, 1210, 1640, 26); c.fillRect(330, 1330, 1640, 26);
+  for (const d of DOORS) if (!d.west) c.fillRect(d.x-16, 1060, 32, 290);
+  // Ski Dubai slope
+  c.save(); c.translate(2200, 1040); c.rotate(-.42);
+  c.fillStyle = '#c9d6e2'; c.strokeStyle = INK; c.lineWidth = 5; rr(c, -85, -400, 170, 800, 40); c.fill(); c.stroke();
+  const snow = c.createLinearGradient(-60, 0, 60, 0); snow.addColorStop(0, '#ffffff'); snow.addColorStop(1, '#cfeaff');
+  c.fillStyle = snow; rr(c, -62, -375, 124, 750, 30); c.fill();
+  c.strokeStyle = '#8ecbff'; c.lineWidth = 3; c.beginPath();
+  for (let y = -330; y < 340; y += 60) { c.moveTo(-30, y); c.quadraticCurveTo(10, y+25, -10, y+50); }
+  c.stroke();
+  c.fillStyle = '#1565c0'; c.font = `800 46px ${FONT}`; c.textAlign = 'center'; c.rotate(Math.PI/2); c.fillText('Ski Dubai', 0, 16);
+  c.restore();
+  // penguin
+  c.fillStyle = INK; c.beginPath(); c.ellipse(2065, 1410, 26, 36, 0, 0, 7); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.ellipse(2065, 1418, 16, 25, 0, 0, 7); c.fill();
+  c.fillStyle = '#ff9f43'; c.beginPath(); c.moveTo(2057, 1392); c.lineTo(2073, 1392); c.lineTo(2065, 1403); c.fill();
+  c.fillStyle = '#fff'; for (const ex of [2057, 2073]) { c.beginPath(); c.arc(ex, 1385, 4, 0, 7); c.fill(); }
+  // Fashion Dome with the Christmas tree
+  const dome = c.createRadialGradient(1380, 1160, 10, 1400, 1180, 95); dome.addColorStop(0, '#e8f8ff'); dome.addColorStop(1, '#7fc4e8');
+  c.fillStyle = dome; c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.arc(1400, 1180, 88, 0, 7); c.fill(); c.stroke();
+  c.lineWidth = 2; for (let i = 0; i < 8; i++) { c.beginPath(); c.moveTo(1400, 1180); c.lineTo(1400+88*Math.cos(i*.785), 1180+88*Math.sin(i*.785)); c.stroke(); }
+  c.lineWidth = 3;
+  for (const [r, col] of [[46,'#1f7a3d'],[32,'#2e9e4f'],[18,'#49c06c']]) { c.fillStyle = col; c.beginPath(); for (let i = 0; i < 16; i++) { const a = i*.3927, q = i%2 ? r*.62 : r; c.lineTo(1400+q*Math.cos(a), 1180+q*Math.sin(a)); } c.closePath(); c.fill(); c.stroke(); }
+  c.fillStyle = '#ffc93c'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i*.628-1.57, q = i%2 ? 5 : 11; c.lineTo(1400+q*Math.cos(a), 1180+q*Math.sin(a)); } c.closePath(); c.fill(); c.stroke();
+  // VOX marquee
+  c.fillStyle = INK; rr(c, 800, 1255, 300, 64, 12); c.fill();
+  c.fillStyle = '#ffc93c'; for (let i = 0; i < 13; i++) { c.beginPath(); c.arc(812+i*23, 1262, 3, 0, 7); c.arc(812+i*23, 1312, 3, 0, 7); c.fill(); }
+  c.fillStyle = '#fff'; c.font = `800 34px ${FONT}`; c.fillText('VOX Cinemas', 950, 1290);
+  c.fillStyle = '#7d120e'; c.font = `700 24px ${FONT}`;
+  c.fillText('GO Sport', 570, 1290); c.fillText('Carrefour escalators', 600, 1385); c.fillText('Fashion Dome', 1400, 1290); c.fillText('Apple', 1640, 1290);
+  c.font = `800 74px ${FONT}`; c.fillStyle = '#b3201a'; c.fillText('Mall of the Emirates', 1150, 1440);
+  // doors, wreaths, ovals, valet
+  for (const d of DOORS) {
+    c.fillStyle = '#b3201a'; c.strokeStyle = INK; c.lineWidth = 4;
+    if (d.west) { rr(c, 286, d.y-48, 26, 96, 10); c.fill(); c.stroke(); c.fillStyle = '#bfe9ff'; c.fillRect(300, d.y-30, 8, 60); }
+    else { rr(c, d.x-52, 1036, 104, 26, 10); c.fill(); c.stroke(); c.fillStyle = '#bfe9ff'; c.fillRect(d.x-32, 1050, 64, 8); }
+    const wx = d.west ? 330 : d.x, wy = d.west ? d.y : 1080;
+    c.strokeStyle = '#2e9e4f'; c.lineWidth = 7; c.beginPath(); c.arc(wx, wy, 11, 0, 7); c.stroke();
+    c.fillStyle = '#e53935'; c.beginPath(); c.arc(wx, wy-11, 4, 0, 7); c.fill();
+    oval(c, d.west ? 410 : d.x, d.west ? 1302 : 1140, `${d.id} - 2`);
+  }
+  // little Christmas trees and presents beside the doors, a snowman, and a greeting
+  const tree = (x, y) => {
+    c.strokeStyle = INK; c.lineWidth = 3; c.fillStyle = '#8d5a2b'; c.fillRect(x-4, y+14, 8, 9);
+    for (const [w, h] of [[20, 16], [15, 4], [10, -8]]) { c.fillStyle = '#2e9e4f'; c.beginPath(); c.moveTo(x-w, y+h); c.lineTo(x+w, y+h); c.lineTo(x, y+h-22); c.closePath(); c.fill(); c.stroke(); }
+    c.fillStyle = '#ffc93c'; star(c, x, y-31, 7); c.fill(); c.stroke();
+    for (const [bx, by, col] of [[-7, 8, '#e53935'], [6, 10, '#4fc3f7'], [0, -4, '#ffc93c'], [-3, -16, '#e53935']]) { c.fillStyle = col; c.beginPath(); c.arc(x+bx, y+by, 3, 0, 7); c.fill(); }
+  };
+  const gift = (x, y, col) => { c.fillStyle = col; c.strokeStyle = INK; c.lineWidth = 2.5; rr(c, x-9, y-8, 18, 16, 3); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.fillRect(x-2, y-8, 4, 16); c.fillRect(x-9, y-2, 18, 4); };
+  for (const d of DOORS) if (!d.west) { tree(d.x-84, 1100); tree(d.x+84, 1100); gift(d.x-108, 1116, '#e53935'); gift(d.x+110, 1116, '#4fc3f7'); gift(d.x+62, 1118, '#ffc93c'); }
+  c.strokeStyle = INK; c.lineWidth = 3; c.fillStyle = '#fff';
+  for (const [r, y] of [[20, 1330], [14, 1302], [10, 1282]]) { c.beginPath(); c.arc(2140, y, r, 0, 7); c.fill(); c.stroke(); }
+  c.fillStyle = '#ff9f43'; c.beginPath(); c.moveTo(2140, 1282); c.lineTo(2156, 1285); c.lineTo(2140, 1288); c.fill();
+  c.fillStyle = INK; c.fillRect(2134, 1277, 3, 3); c.fillRect(2143, 1277, 3, 3); c.fillStyle = '#e53935'; c.fillRect(2126, 1291, 28, 5);
+  c.fillStyle = '#1f7a3d'; c.font = `800 46px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Merry Christmas!', 1640, 1385);
+  c.fillStyle = '#ffc93c'; c.strokeStyle = INK; c.lineWidth = 4; rr(c, 1470, 1060, 110, 40, 10); c.fill(); c.stroke();
+  c.fillStyle = INK; c.font = `800 26px ${FONT}`; c.fillText('VALET', 1525, 1082);
+}
+function resize() { const d = devicePixelRatio || 1; cv.width = cv.clientWidth*d; cv.height = cv.clientHeight*d; }
+function draw() {
+  const vw = cv.clientWidth, vh = cv.clientHeight; if (!vw || !vh) return;
+  const d = devicePixelRatio || 1, z = Math.max(vw/1100, vh/700);
+  const sw = vw/z, sh = vh/z, shk = still ? 0 : state.shake*18;
+  const cx = Math.max(0, Math.min(W-sw, car.x+Math.cos(car.a)*car.v*.25-sw/2)) + (sw > W ? (W-sw)/2 : 0) + Math.sin(state.time*70)*shk;
+  const cy = Math.max(0, Math.min(H-sh, car.y+Math.sin(car.a)*car.v*.25-sh/2)) + (sh > H ? (H-sh)/2 : 0);
+  g.setTransform(d*z, 0, 0, d*z, -cx*d*z, -cy*d*z);
+  g.fillStyle = '#2b2320'; g.fillRect(cx-50, cy-50, sw+100, sh+100);
+  g.drawImage(layer, 0, 0, W, H);
+  // fairy lights along the front of the mall
+  for (let i = 0, x = 310; x < 1995; x += 34, i++) {
+    const on = still || Math.sin(state.time*5+i*1.7) > -.3;
+    g.fillStyle = on ? ['#ff5a4f','#ffc93c','#7ed957','#4fc3f7'][i%4] : '#5a4a44';
+    g.beginPath(); g.arc(x, 1066+Math.sin(i*1.05)*4, 5, 0, 7); g.fill();
+  }
+  for (let i = 0, x = 20; x < W; x += 40, i++) {
+    const on = still || Math.sin(state.time*4+i*2.3) > -.3;
+    g.fillStyle = on ? ['#ff5a4f','#ffc93c','#7ed957','#4fc3f7'][i%4] : '#4a525c';
+    g.beginPath(); g.arc(x, 12+Math.sin(i*.9)*5, 5, 0, 7); g.fill();
+  }
+  // pulse on the target door
+  const t = state.door, tx = t.west ? 250 : t.x, ty = t.west ? t.y : 1000, pulse = still ? 0 : Math.sin(state.time*5)*6;
+  g.strokeStyle = '#ffc93c'; g.lineWidth = 6; g.beginPath(); g.arc(tx, ty, 34+pulse, 0, 7); g.stroke();
+  if (state.wrong && !state.inBay && state.mode === 'play') {
+    g.fillStyle = '#ff5a4f'; g.strokeStyle = INK; g.lineWidth = 5; g.font = `800 24px ${FONT}`; g.textAlign = 'center';
+    g.strokeText('Wrong way!', car.x, car.y-44); g.fillText('Wrong way!', car.x, car.y-44);
+  }
+  if (state.inBay && state.mode === 'play') {
+    g.fillStyle = '#fff'; g.strokeStyle = INK; g.lineWidth = 5; g.font = `800 24px ${FONT}`; g.textAlign = 'center';
+    g.strokeText('Stop to park!', car.x, car.y-44); g.fillText('Stop to park!', car.x, car.y-44);
+  }
+  drawWorld();
+  if (state.away && state.mode === 'play') {
+    g.fillStyle = '#ffc93c'; g.strokeStyle = INK; g.lineWidth = 6; g.font = `800 34px ${FONT}`; g.textAlign = 'center';
+    g.strokeText('Click the game to drive', cx+sw/2, cy+sh/2-90); g.fillText('Click the game to drive', cx+sw/2, cy+sh/2-90);
+  }
+  for (const p of fx) {
+    g.globalAlpha = Math.min(1, p.life*2);
+    if (p.k === '*') { g.fillStyle = '#ffc93c'; g.strokeStyle = INK; g.lineWidth = 2; g.save(); g.translate(p.x, p.y); g.rotate(p.r); star(g, 0, 0, 12); g.fill(); g.stroke(); g.restore(); }
+    else if (p.k === '$') {
+      g.save(); g.translate(p.x, p.y); g.rotate(p.r);
+      g.fillStyle = '#7ed957'; g.strokeStyle = '#1f7a3d'; g.lineWidth = 2.5; rr(g, -17, -10, 34, 20, 3); g.fill(); g.stroke();
+      g.fillStyle = '#1f7a3d'; g.font = `800 18px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', 0, 1); g.restore();
+    } else {
+      g.font = `800 28px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = INK; g.fillStyle = '#ffc93c';
+      g.strokeText(p.text, p.x, p.y); g.fillText(p.text, p.x, p.y);
+    }
+    g.globalAlpha = 1;
+  }
+  // arrow badge when the target door is off screen
+  if (tx < cx+30 || tx > cx+sw-30 || ty < cy+30 || ty > cy+sh-30) {
+    const mx = cx+sw/2, my = cy+sh/2, a = Math.atan2(ty-my, tx-mx);
+    const k = Math.min((sw/2-70)/Math.abs(Math.cos(a) || 1e-6), (sh/2-70)/Math.abs(Math.sin(a) || 1e-6));
+    const bx = mx+Math.cos(a)*k, by = my+Math.sin(a)*k;
+    g.fillStyle = '#b3201a'; g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.ellipse(bx, by, 50, 32, 0, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.font = `700 26px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`${t.id} - 2`, bx, by+2);
+    g.save(); g.translate(bx+Math.cos(a)*62, by+Math.sin(a)*44); g.rotate(a);
+    g.fillStyle = '#ffc93c'; g.beginPath(); g.moveTo(16, 0); g.lineTo(-8, -13); g.lineTo(-8, 13); g.closePath(); g.fill(); g.stroke(); g.restore();
+  }
+  overlay(d, vw, vh);
+  if (state.mapOpen) drawMap();
+  if (state.mode === 'end' && !CLIPS[state.scene]) drawScene($('sceneCv').getContext('2d'), state.scene, state.time-state.sceneAt);
+}
+
+// ---------- wiring ----------
+addEventListener('keydown', e => {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (state.mode === 'play' && (k.startsWith('Arrow') || k === ' ')) e.preventDefault();
+  keys[k] = true;
+  if (k === 'm' && !e.repeat) state.mapOpen ? closeMap() : openMap();
+  if (k === 'Escape') closeMap();
+});
+addEventListener('keyup', e => { keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; state.away = true; });
+function steerMode(simple, save) {
+  state.simple = simple;
+  $('steerBtn').textContent = simple ? 'Steering: simple' : 'Steering: real car';
+  $('steerBtn').setAttribute('aria-pressed', simple);
+  $('howTo').innerHTML = simple
+    ? 'Hold <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> (or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>) and the car drives that way on the screen. Press the arrow behind the car to reverse. Let go to stop.'
+    : '<kbd>↑</kbd> accelerate, <kbd>↓</kbd> brake and reverse, <kbd>←</kbd> <kbd>→</kbd> turn the wheel, <kbd>Space</kbd> handbrake.';
+  if (save) try { localStorage.setItem('moeParkSteer', simple ? 'simple' : 'real'); } catch (e) {}
+}
+let savedSteer = 'simple'; try { savedSteer = localStorage.getItem('moeParkSteer') || 'simple'; } catch (e) {}
+steerMode(savedSteer !== 'real');
+$('steerBtn').addEventListener('click', () => { steerMode(!state.simple, true); if (state.mode === 'play') cv.focus(); });
+cv.addEventListener('pointerdown', () => cv.focus());
+addEventListener('focus', () => { state.away = false; });
+$('mapBtn').addEventListener('click', () => state.mapOpen ? closeMap() : openMap());
+$('mapClose').addEventListener('click', closeMap);
+try { snd.on = localStorage.getItem('moeParkSound') !== 'off'; } catch (e) {}
+const soundLabel = () => { $('soundBtn').textContent = snd.on ? 'Sound: on' : 'Sound: off'; $('soundBtn').setAttribute('aria-pressed', snd.on); };
+soundLabel();
+$('soundBtn').addEventListener('click', () => {
+  snd.on = !snd.on; soundLabel(); $('sceneVid').muted = !snd.on; if (state.mode !== 'end' || !CLIPS[state.scene]) soundOn();
+  try { localStorage.setItem('moeParkSound', snd.on ? 'on' : 'off'); } catch (e) {}
+  if (state.mode === 'play') cv.focus();
+});
+$('startBtn').addEventListener('click', start);
+$('againBtn').addEventListener('click', start);
+const sizeWatch = new ResizeObserver(resize); sizeWatch.observe(cv);
+newRound(); resize();
+document.fonts && document.fonts.ready.then(paintStatic);
+let last = 0;
+function frame(ts) { const dt = Math.min(.05, (ts-last)/1000 || 0); last = ts; if (!window.__manual) { step(dt); draw(); } requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+window.game = {snd, TUNE, get people() { return people; }, get movers() { return movers; }, get parked() { return parked; }, set people(v) { people = v; }, inCar, state, car, step, draw, start, newRound, spots, keys, get free() { return free; }, get solids() { return solids; }, blocked, seed(f) { rnd = f; }};
+}
+</script>
+</body>
+</html>
