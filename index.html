@@ -44,10 +44,11 @@ button{font:800 20px "Baloo 2",system-ui,sans-serif;color:var(--cream);backgroun
 button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
 button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 button.mini{font-size:14px;padding:4px 14px;min-height:44px;margin:0;background:var(--ink);box-shadow:none;border-color:var(--cream)}
-#stick,#knob{position:absolute;border-radius:50%;pointer-events:none;display:none;transform:translate(-50%,-50%)}
-#stick{display:none!important}
-#knob{width:76px;height:76px;background:rgba(255,201,60,.25);border:5px solid rgba(255,201,60,.95);box-shadow:0 0 0 3px rgba(35,24,21,.6)}
-main.steer #stick,main.steer #knob{display:block}
+#dpad{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:min(44vw,42vh,180px);aspect-ratio:1;display:none;touch-action:none;border-radius:50%;background:rgba(35,24,21,.22)}
+.touch #dpad{display:block}
+#dpad b{position:absolute;width:36%;height:36%;display:flex;align-items:center;justify-content:center;font-size:min(8vw,8vh,34px);line-height:1;color:var(--ink);background:rgba(255,243,220,.82);border:4px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 rgba(35,24,21,.8);pointer-events:none}
+#dpad b.on{background:var(--gold);transform:translateY(3px);box-shadow:0 1px 0 rgba(35,24,21,.8)}
+#dpad .u{left:32%;top:0}#dpad .d{left:32%;bottom:0}#dpad .l{left:0;top:32%}#dpad .r{right:0;top:32%}
 .touch .keys{display:none}
 #sndHint{display:none;font-weight:700;color:var(--red);margin:0 0 6px}
 #sndHint.on{display:block}
@@ -88,8 +89,8 @@ kbd{font:700 14px "Baloo 2",sans-serif;background:var(--ink);color:var(--cream);
   </div>
 </header>
 <main>
-  <canvas id="c" tabindex="0" aria-label="Parking game. Drive with the arrow keys, or drag a finger on the game."></canvas>
-  <div id="stick"></div><div id="knob"></div>
+  <canvas id="c" tabindex="0" aria-label="Parking game. Drive with the arrow keys, or the arrow buttons on a touch screen."></canvas>
+  <div id="dpad" aria-label="Arrow buttons"><b class="r">▶</b><b class="d">▼</b><b class="l">◀</b><b class="u">▲</b></div>
   <div class="card on" id="startCard"><section>
     <h2>Christmas parking dash</h2>
     <p>It is Christmas Day and Level 2 is packed. Find a free bay as close as you can to <b id="startDoor">your entrance</b> before your 4 free hours run out.</p>
@@ -104,7 +105,7 @@ kbd{font:700 14px "Baloo 2",sans-serif;background:var(--ink);color:var(--cream);
       <li><span class="keys">Press <kbd>M</kbd> or the Map button</span><span class="taps" hidden>Tap Map</span> to see the whole level.</li>
     </ul>
     <button id="startBtn">Start the engine</button>
-    <p class="note">An unofficial fan game. Not affiliated with or endorsed by Mall of the Emirates or Majid Al Futtaim.<br>Version 3 · touch</p>
+    <p class="note">An unofficial fan game. Not affiliated with or endorsed by Mall of the Emirates or Majid Al Futtaim.<br>Version 4 · arrow buttons</p>
   </section></div>
   <div class="card" id="mapCard"><section class="wide">
     <h2>Level 2 map</h2>
@@ -260,7 +261,6 @@ function step(dt) {
   }
   if (state.mode === 'ticket') return cinematic(dt);
   state.cool -= dt;
-  if (pad.id !== null) padAim();
   const K = state.mapOpen ? {} : keys;
   const up = K.ArrowUp || K.w, dn = K.ArrowDown || K.s, lf = K.ArrowLeft || K.a, rt = K.ArrowRight || K.d;
   let na = car.a;
@@ -272,10 +272,10 @@ function step(dt) {
     if (K[' ']) slow(700);
     else if (dx || dy) {
       const want = Math.atan2(dy, dx), turn = (to) => Math.atan2(Math.sin(to-car.a), Math.cos(to-car.a));
-      const unstick = state.flip > 0, back = unstick || (!state.fwd && Math.abs(turn(want)) > 2);   // pressed behind the car: reverse; also back off briefly when stuck
+      const unstick = state.flip > 0, back = unstick || Math.abs(turn(want)) > 2;   // pressed behind the car: reverse; also back off briefly when stuck
       const diff = unstick ? turn(want) : turn(back ? want+Math.PI : want), near = free.some(s => car.x > s.x && car.x < s.x+90 && car.y > s.y && car.y < s.y+s.h);
       const goal = unstick ? -90 : near ? (back ? -60 : 60) : back ? -120 : 230*Math.max(.3, Math.cos(diff));
-      car.v += Math.max(-520*dt, Math.min(260*dt, (state.crawl ? Math.max(-80, Math.min(80, goal)) : goal)-car.v));
+      car.v += Math.max(-520*dt, Math.min(260*dt, goal-car.v));
       na = car.a + Math.max(-1, Math.min(1, diff*4))*3.6*dt*Math.max(.55, Math.min(1, Math.abs(car.v)/60));   // can pivot almost on the spot
     } else slow(600);
   } else {
@@ -1167,8 +1167,8 @@ function steerMode(simple, save) {
   $('steerBtn').textContent = simple ? 'Steering: simple' : 'Steering: real car';
   $('steerBtn').setAttribute('aria-pressed', simple);
   $('howTo').innerHTML = state.touch ? (simple
-      ? 'Touch the game where you want to go and hold. The car drives to your thumb, and follows it as you move. Lift your thumb to stop.'
-      : 'Touch the game where you want to go and hold. The car accelerates and turns its wheel toward your thumb. Lift your thumb to coast.')
+      ? 'Hold the arrow buttons at the bottom right and the car drives that way on the screen. Press the arrow behind the car to reverse. Let go to stop.'
+      : 'Use the arrow buttons at the bottom right: ▲ accelerates, ▼ brakes and reverses, ◀ ▶ turn the wheel.')
     : simple
     ? 'Hold <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> (or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>) and the car drives that way on the screen. Press the arrow behind the car to reverse. Let go to stop.'
     : '<kbd>↑</kbd> accelerate, <kbd>↓</kbd> brake and reverse, <kbd>←</kbd> <kbd>→</kbd> turn the wheel, <kbd>Space</kbd> handbrake.';
@@ -1178,71 +1178,43 @@ let savedSteer = 'simple'; try { savedSteer = localStorage.getItem('moeParkSteer
 steerMode(savedSteer !== 'real');
 $('steerBtn').addEventListener('click', () => { steerMode(!state.simple, true); if (state.mode === 'play') cv.focus(); });
 cv.addEventListener('pointerdown', () => cv.focus());
-// ---------- touch: hold a thumb on the game and the car drives to it ----------
-const pad = {id:null, x:0, y:0, o:null}, PADK = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'];
+// ---------- touch: four arrow buttons at the bottom right, used like the keyboard arrows ----------
+const PADK = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'], dpad = $('dpad'), padTouch = new Map();
 function touchMode() {
   if (state.touch) return;
   state.touch = true; document.documentElement.classList.add('touch');
   for (const el of document.querySelectorAll('.taps')) el.hidden = false;
   steerMode(state.simple);
 }
-function padAim() {              // every frame: head for the spot under the thumb, and stop on arriving
-  for (const k of PADK) keys[k] = false; state.crawl = false;
-  const v = state.view; if (pad.id === null || !v) return;
-  const r = cv.getBoundingClientRect();
-  const tx = v.cx+(pad.x-r.left)/v.z, ty = v.cy+(pad.y-r.top)/v.z;
-  let dx = tx-car.x, dy = ty-car.y, stop = 46, far = 0;
-  const bay = free.find(s => tx > s.x-6 && tx < s.x+96 && ty > s.y-4 && ty < s.y+s.h+4);
-  if (bay) {                       // thumb on an empty bay: aim for its middle, line up in the aisle first, then drive straight in
-    dx = bay.x+45-car.x; dy = bay.y+bay.h/2-car.y; stop = 9; far = Math.hypot(dx, dy);
-    if (Math.abs(dx) < 200 && Math.abs(dx) > 50) { if (Math.abs(dy) > 6) dx = 0; else dy = 0; }
-    state.crawl = Math.hypot(bay.x+45-car.x, bay.y+bay.h/2-car.y) < 230;      // creep in, so a touch on the neighbour is not a crash
+function padApply() {              // which arrows are under the fingers; a thumb between two arrows presses both
+  const r = dpad.getBoundingClientRect(), on = [false, false, false, false];
+  for (const [x, y] of padTouch.values()) {
+    const dx = x-(r.left+r.width/2), dy = y-(r.top+r.height/2);
+    if (Math.hypot(dx, dy) < r.width*.09) continue;
+    const o = (Math.round(Math.atan2(dy, dx)/(Math.PI/4))+8)%8;
+    for (const i of [[0],[0,1],[1],[1,2],[2],[2,3],[3],[3,0]][o]) on[i] = true;
   }
-  if ((far || Math.hypot(dx, dy)) < stop) { pad.o = null; return; }
-  state.fwd = (far || Math.hypot(dx, dy)) > 170;          // a thumb far behind the car means turn round, not reverse all the way
-  const ang = Math.atan2(dy, dx);
-  if (!state.simple) {             // real car steering: accelerate and turn the wheel toward the thumb
-    const d = Math.atan2(Math.sin(ang-car.a), Math.cos(ang-car.a));
-    keys.ArrowUp = true; if (Math.abs(d) > .12) keys[d > 0 ? 'ArrowRight' : 'ArrowLeft'] = true;
-    return;
-  }
-  // eight directions, and stay with the current one until the thumb is clearly in the next
-  if (pad.o === null || Math.abs(Math.atan2(Math.sin(ang-pad.o*Math.PI/4), Math.cos(ang-pad.o*Math.PI/4))) > Math.PI/6) pad.o = (Math.round(ang/(Math.PI/4))+8)%8;
-  for (const i of [[0],[0,1],[1],[1,2],[2],[2,3],[3],[3,0]][pad.o]) keys[PADK[i]] = true;
+  PADK.forEach((k, i) => { keys[k] = on[i] && state.mode === 'play'; dpad.children[i].classList.toggle('on', on[i]); });
 }
-function padDraw() {
-  const r = cv.getBoundingClientRect();
-  $('knob').style.left = pad.x-r.left+'px'; $('knob').style.top = pad.y-r.top+'px';
-}
-function padEnd(e) {
-  if (e && e.pointerId !== pad.id) return;
-  if (pad.id === null) return;
-  pad.id = null; pad.o = null; state.fwd = state.crawl = false; for (const k of PADK) keys[k] = false; cv.parentNode.classList.remove('steer');
-}
-function padStart(id, x, y) {
-  touchMode();
-  if (state.mode !== 'play' || state.mapOpen || pad.id !== null) return;
-  pad.id = id; pad.x = x; pad.y = y; pad.o = null;
-  cv.parentNode.classList.add('steer'); padDraw();
+function padEnd() { padTouch.clear(); padApply(); }
+function padSet(id, x, y) {
+  touchMode(); padTouch.set(id, [x, y]); padApply();
   if (snd.ctx && snd.on && !snd.hold && snd.ctx.state !== 'running') soundOn();      // phones pause the tune behind your back
 }
-function padMove(x, y) {
-  if (state.mode !== 'play') return padEnd();
-  pad.x = x; pad.y = y; padDraw();
-}
-// Fingers are read from touch events, which every phone browser and in-app browser sends. Pens use pointer events.
+// Fingers are read from touch events, which every phone browser and in-app browser sends. Pens and mice use pointer events.
 const HAS_TOUCH = 'ontouchstart' in window;
-const mine = e => { for (const t of e.changedTouches) if ('t'+t.identifier === pad.id) return t; };
-cv.addEventListener('touchstart', e => { e.preventDefault(); cv.focus(); const t = e.changedTouches[0]; padStart('t'+t.identifier, t.clientX, t.clientY); }, {passive:false});
-cv.addEventListener('touchmove', e => { e.preventDefault(); const t = mine(e); if (t) padMove(t.clientX, t.clientY); }, {passive:false});
-for (const ev of ['touchend', 'touchcancel']) cv.addEventListener(ev, e => { e.preventDefault(); if (mine(e)) padEnd(); }, {passive:false});
-cv.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'mouse' || (HAS_TOUCH && e.pointerType === 'touch')) return;
-  e.preventDefault(); padStart(e.pointerId, e.clientX, e.clientY);
-  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+for (const ev of ['touchstart', 'touchmove']) dpad.addEventListener(ev, e => { e.preventDefault(); for (const t of e.changedTouches) padSet('t'+t.identifier, t.clientX, t.clientY); }, {passive:false});
+for (const ev of ['touchend', 'touchcancel']) dpad.addEventListener(ev, e => { e.preventDefault(); for (const t of e.changedTouches) padTouch.delete('t'+t.identifier); padApply(); }, {passive:false});
+dpad.addEventListener('pointerdown', e => {
+  if (HAS_TOUCH && e.pointerType === 'touch') return;
+  e.preventDefault(); try { dpad.setPointerCapture(e.pointerId); } catch (err) {}
+  padSet(e.pointerId, e.clientX, e.clientY);
 });
-cv.addEventListener('pointermove', e => { if (e.pointerId === pad.id) padMove(e.clientX, e.clientY); });
-cv.addEventListener('pointerup', e => padEnd(e)); cv.addEventListener('pointercancel', e => padEnd(e));
+dpad.addEventListener('pointermove', e => { if (padTouch.has(e.pointerId)) padSet(e.pointerId, e.clientX, e.clientY); });
+for (const ev of ['pointerup', 'pointercancel']) dpad.addEventListener(ev, e => { if (padTouch.delete(e.pointerId)) padApply(); });
+dpad.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('touchstart', e => { e.preventDefault(); touchMode(); cv.focus(); }, {passive:false});
+cv.addEventListener('touchmove', e => e.preventDefault(), {passive:false});
 cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('touchstart', touchMode, {once:true, passive:true});
 if (window.matchMedia && matchMedia('(pointer: coarse)').matches) touchMode();
