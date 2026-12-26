@@ -31,8 +31,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;
 .card table{margin:8px auto;border-collapse:collapse;text-align:left}
 .card td{padding:2px 10px}.card td:last-child{text-align:right;font-weight:700}
 .card .wide{max-width:980px;padding:14px 18px}.card .wide h2{font-size:26px}
-#sceneCv,#sceneVid{position:static;display:block;width:100%;height:auto;aspect-ratio:16/9;border:4px solid var(--ink);border-radius:14px;margin-bottom:10px;background:#000}
-#sceneVid{aspect-ratio:auto;width:auto;max-width:100%;max-height:46vh;margin:0 auto 10px}
+#sceneCv,#sceneVid,#cutVid{position:static;display:block;width:100%;height:auto;aspect-ratio:16/9;border:4px solid var(--ink);border-radius:14px;margin-bottom:10px;background:#000}
+#sceneVid,#cutVid{aspect-ratio:auto;width:auto;max-width:100%;max-height:46vh;margin:0 auto 10px}
 #sceneVid[hidden],#sceneCv[hidden]{display:none}
 #mapCv{position:static;width:100%;height:auto;aspect-ratio:2400/1500;border:4px solid var(--ink);border-radius:12px}
 .note{font-size:13px;opacity:.8}
@@ -78,6 +78,12 @@ kbd{font:700 14px "Baloo 2",sans-serif;background:var(--ink);color:var(--cream);
     <canvas id="mapCv"></canvas>
     <p class="note">Empty bays are marked P. The clock keeps running while you look.</p>
     <button id="mapClose">Back to driving</button>
+  </section></div>
+  <div class="card" id="cutCard"><section>
+    <video id="cutVid" playsinline></video>
+    <h2>That was a supercar!</h2>
+    <p>The insurance paperwork just cost you a whole hour. The clock is paused while you wince.</p>
+    <button id="cutBtn">Back to driving</button>
   </section></div>
   <div class="card" id="endCard"><section>
     <canvas id="sceneCv" width="1280" height="720"></canvas>
@@ -145,7 +151,7 @@ function newRound() {
   solids = WALLS.concat(pillars);
   for (const p of parked) solids.push(p.solid = {x:p.x-CAR_L/2, y:p.y-CAR_W/2, w:CAR_L, h:CAR_W, car:true, exotic:p.top === 'super'});
   Object.assign(car, {x:150, y:97, a:0, v:0});
-  Object.assign(state, {t:ROUND, bumps:0, supers:0, cool:0, still:0, shake:0});
+  Object.assign(state, {t:ROUND, bumps:0, supers:0, cutIn:0, cool:0, still:0, shake:0});
   fx = [];
   spawnWorld();
   paintStatic(); hud();
@@ -197,7 +203,7 @@ function bump(what) {
   if (state.cool > 0) return;
   const big = !!what.exotic;
   sfx('bump'); state.cool = .9; state.bumps++; state.t -= big ? SUPER_PENALTY : PENALTY; state.shake = big ? .7 : .35;
-  if (big) state.supers = (state.supers || 0)+1;
+  if (big) { state.supers = (state.supers || 0)+1; if (CLIPS.supercar) state.cutIn = .8; }
   for (let i = 0; i < (big ? 40 : 9); i++) fx.push({k:'$', x:car.x, y:car.y, vx:(rnd()-.5)*(big ? 620 : 320), vy:-120-rnd()*(big ? 380 : 220), r:rnd()*6, life:big ? 2.1 : 1.3});
   fx.push({k:'txt', x:car.x, y:car.y-50, vx:0, vy:-45, life:big ? 2.6 : 1.6, text:big ? 'A supercar! Insurance: −1 hour' : what.car ? 'Crunch! Insurance: −15 min' : 'Bonk! Insurance: −15 min'});
   hud();
@@ -208,7 +214,8 @@ function step(dt) {
   fx = fx.filter(p => p.life > 0);
   state.shake = Math.max(0, state.shake-dt);
   if (state.toast && (state.toast.life -= dt) <= 0) state.toast = null;
-  if (state.mode === 'start' || state.mode === 'end') return;
+  if (state.mode === 'start' || state.mode === 'end' || state.mode === 'cut') return;
+  if (state.cutIn > 0 && state.mode === 'play' && (state.cutIn -= dt) <= 0) return playCut();
   world(dt);
   if (state.dirty) { state.dirty = false; paintStatic(); }
   if (state.mode === 'hit') {
@@ -719,7 +726,7 @@ function sfx(kind) {
 
 // ---------- end-of-round scenes ----------
 // To use real footage, put a clip beside this page and name it here, for example parked:'clips/parked.mp4'. Empty means the drawn scene plays.
-const CLIPS = {parked:'', valet:'clips/valet.mp4', arrest:'', deer:'clips/deer.mp4', skate:'clips/skate.mp4', trike:'clips/trike.mp4', santa:'clips/santa.mp4', shopper:'clips/shopper.mp4', lost:'clips/shopper.mp4', bike:'clips/worker.mp4', cart:'clips/trolleys.mp4', carry:'clips/trolleys.mp4', clean:'clips/worker.mp4', timeup:''};
+const CLIPS = {parked:'clips/parked.mp4', supercar:'clips/supercar.mp4', valet:'clips/valet.mp4', arrest:'', deer:'clips/deer.mp4', skate:'clips/skate.mp4', trike:'clips/trike.mp4', santa:'clips/santa.mp4', shopper:'clips/shopper.mp4', lost:'clips/shopper.mp4', bike:'clips/worker.mp4', cart:'clips/trolleys.mp4', carry:'clips/trolleys.mp4', clean:'clips/worker.mp4', timeup:'clips/timeup.mp4'};
 // Kids are never shown hurt: no dizzy stars, and a gentler message to go with their clip.
 const CUTE = {skate:'Phew! The kid on the skateboard hopped right over your bonnet and skated off laughing.', trike:'Phew! The little one on the tricycle stopped right at your bumper and gave you a big smile.'};
 function sideCar(c, x, y, col, kind, t) {
@@ -855,6 +862,20 @@ function finish(r) {
     vid.play().catch(() => {});
   }      // the tune pauses while a clip plays
   $('endCard').classList.add('on'); $('againBtn').focus();
+}
+function playCut() {             // a short clip in the middle of a round: the game and the clock wait for it
+  const vid = $('cutVid');
+  state.mode = 'cut'; for (const k in keys) keys[k] = false; car.v = 0;
+  vid.src = CLIPS.supercar; vid.muted = !snd.on; snd.hold = true;
+  if (snd.ctx) { snd.out.gain.cancelScheduledValues(0); snd.out.gain.value = 0; setTimeout(() => { if (snd.hold) snd.ctx.suspend().catch(() => {}); }, 900); }
+  vid.play().catch(() => {});
+  $('cutCard').classList.add('on'); $('cutBtn').focus();
+}
+function endCut() {
+  if (state.mode !== 'cut') return;
+  $('cutVid').pause(); $('cutCard').classList.remove('on');
+  state.mode = 'play'; state.cutIn = 0; for (const k in keys) keys[k] = false;
+  soundOn(); cv.focus(); state.away = false;
 }
 function start() {
   soundOn(); $('sceneVid').pause();
@@ -1094,7 +1115,7 @@ addEventListener('keydown', e => {
   if (state.mode === 'play' && (k.startsWith('Arrow') || k === ' ')) e.preventDefault();
   keys[k] = true;
   if (k === 'm' && !e.repeat) state.mapOpen ? closeMap() : openMap();
-  if (k === 'Escape') closeMap();
+  if (k === 'Escape') { closeMap(); endCut(); }
 });
 addEventListener('keyup', e => { keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; state.away = true; });
@@ -1113,12 +1134,14 @@ $('steerBtn').addEventListener('click', () => { steerMode(!state.simple, true); 
 cv.addEventListener('pointerdown', () => cv.focus());
 addEventListener('focus', () => { state.away = false; });
 $('mapBtn').addEventListener('click', () => state.mapOpen ? closeMap() : openMap());
+$('cutBtn').addEventListener('click', endCut);
+$('cutVid').addEventListener('ended', endCut);
 $('mapClose').addEventListener('click', closeMap);
 try { snd.on = localStorage.getItem('moeParkSound') !== 'off'; } catch (e) {}
 const soundLabel = () => { $('soundBtn').textContent = snd.on ? 'Sound: on' : 'Sound: off'; $('soundBtn').setAttribute('aria-pressed', snd.on); };
 soundLabel();
 $('soundBtn').addEventListener('click', () => {
-  snd.on = !snd.on; soundLabel(); $('sceneVid').muted = !snd.on; if (state.mode !== 'end' || !CLIPS[state.scene]) soundOn();
+  snd.on = !snd.on; soundLabel(); $('sceneVid').muted = $('cutVid').muted = !snd.on; if (state.mode !== 'cut' && (state.mode !== 'end' || !CLIPS[state.scene])) soundOn();
   try { localStorage.setItem('moeParkSound', snd.on ? 'on' : 'off'); } catch (e) {}
   if (state.mode === 'play') cv.focus();
 });

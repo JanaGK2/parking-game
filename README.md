@@ -15,7 +15,7 @@ To play it online, turn on GitHub Pages for this repository (Settings, Pages, de
 - **Goal.** Each round gives you an entrance, A to E. Park in an empty bay (marked P) and stop. The shorter the walk to your entrance, the more points you get, plus a bonus for time left.
 - **Clock.** You have four free hours of parking, which pass in three minutes.
 - **Bumps.** Driving into a parked car sends insurance dollars flying and costs 15 minutes.
-- **Supercars.** Six bays hold a low, loud supercar. Driving into one costs a whole hour.
+- **Supercars.** Six bays hold a low, loud supercar. Driving into one costs a whole hour and plays a short clip while the clock waits.
 - **People.** Shoppers, kids on skateboards and tricycles, workers, cleaners and reindeer wander everywhere. Hit one and you are arrested, which ends the round.
 - **Traffic.** Other drivers hunt for the same bays, and parked cars reverse out. Main roads are two-way and the bay aisles are one-way.
 - **Santa.** Now and then Santa appears somewhere on the level. Stop inside his gold ring for a golden ticket to the valet, which wins the game.
