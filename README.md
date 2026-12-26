@@ -30,7 +30,7 @@ To play it online, turn on GitHub Pages for this repository (Settings, Pages, de
 
 The buttons at the top switch the steering style, the sound and the map.
 
-On a phone or tablet, put a thumb anywhere on the game and drag. The car drives the way you drag, and stops when you let go. The game works upright and sideways.
+On a phone or tablet, touch the game where you want to go and hold. The car drives to your thumb and follows it as you move, and stops when you lift it. Hold your thumb on an empty bay and the car lines up and parks there. The game works upright and sideways.
 
 ## Files
 
