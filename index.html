@@ -104,7 +104,7 @@ kbd{font:700 14px "Baloo 2",sans-serif;background:var(--ink);color:var(--cream);
       <li><span class="keys">Press <kbd>M</kbd> or the Map button</span><span class="taps" hidden>Tap Map</span> to see the whole level.</li>
     </ul>
     <button id="startBtn">Start the engine</button>
-    <p class="note">An unofficial fan game. Not affiliated with or endorsed by Mall of the Emirates or Majid Al Futtaim.</p>
+    <p class="note">An unofficial fan game. Not affiliated with or endorsed by Mall of the Emirates or Majid Al Futtaim.<br>Version 2 · touch</p>
   </section></div>
   <div class="card" id="mapCard"><section class="wide">
     <h2>Level 2 map</h2>
@@ -919,6 +919,7 @@ function endCut() {
 }
 function start() {
   soundOn(); $('sceneVid').pause(); $('sndHint').classList.remove('on');
+  padEnd();
   if (state.mode === 'end') newRound();
   state.mode = 'play';
   $('startCard').classList.remove('on'); $('endCard').classList.remove('on');
@@ -1197,25 +1198,35 @@ function padDraw(dx, dy) {
 }
 function padEnd(e) {
   if (e && e.pointerId !== pad.id) return;
+  if (pad.id === null) return;
   pad.id = null; for (const k of PADK) keys[k] = false; cv.parentNode.classList.remove('steer');
 }
-cv.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'mouse') return;
-  touchMode(); e.preventDefault();
+function padStart(id, x, y) {
+  touchMode();
   if (state.mode !== 'play' || state.mapOpen || pad.id !== null) return;
-  pad.id = e.pointerId; pad.x = e.clientX; pad.y = e.clientY;
-  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  pad.id = id; pad.x = x; pad.y = y;
   cv.parentNode.classList.add('steer'); padDraw(0, 0);
   if (snd.ctx && snd.on && !snd.hold && snd.ctx.state !== 'running') soundOn();      // phones pause the tune behind your back
-});
-cv.addEventListener('pointermove', e => {
-  if (e.pointerId !== pad.id) return;
-  let dx = e.clientX-pad.x, dy = e.clientY-pad.y; const m = Math.hypot(dx, dy);
+}
+function padMove(x, y) {
+  let dx = x-pad.x, dy = y-pad.y; const m = Math.hypot(dx, dy);
   if (m > 80) { pad.x += dx*(1-80/m); pad.y += dy*(1-80/m); dx *= 80/m; dy *= 80/m; }      // the stick follows a long drag
   if (state.mode !== 'play') return padEnd();
   padKeys(dx, dy); padDraw(dx, dy);
+}
+// Fingers are read from touch events, which every phone browser and in-app browser sends. Pens use pointer events.
+const HAS_TOUCH = 'ontouchstart' in window;
+const mine = e => { for (const t of e.changedTouches) if ('t'+t.identifier === pad.id) return t; };
+cv.addEventListener('touchstart', e => { e.preventDefault(); cv.focus(); const t = e.changedTouches[0]; padStart('t'+t.identifier, t.clientX, t.clientY); }, {passive:false});
+cv.addEventListener('touchmove', e => { e.preventDefault(); const t = mine(e); if (t) padMove(t.clientX, t.clientY); }, {passive:false});
+for (const ev of ['touchend', 'touchcancel']) cv.addEventListener(ev, e => { e.preventDefault(); if (mine(e)) padEnd(); }, {passive:false});
+cv.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' || (HAS_TOUCH && e.pointerType === 'touch')) return;
+  e.preventDefault(); padStart(e.pointerId, e.clientX, e.clientY);
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
 });
-cv.addEventListener('pointerup', padEnd); cv.addEventListener('pointercancel', padEnd);
+cv.addEventListener('pointermove', e => { if (e.pointerId === pad.id) padMove(e.clientX, e.clientY); });
+cv.addEventListener('pointerup', e => padEnd(e)); cv.addEventListener('pointercancel', e => padEnd(e));
 cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('touchstart', touchMode, {once:true, passive:true});
 if (window.matchMedia && matchMedia('(pointer: coarse)').matches) touchMode();
