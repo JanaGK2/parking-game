@@ -258,7 +258,7 @@ function step(dt) {
   state.flip -= dt;
   const dead = ok > 0 && Math.hypot(tries[ok][0]-car.x, tries[ok][1]-car.y) < .01;      // nowhere to slide: you drove straight into it
   const struck = dead && state.simple && Math.abs(car.v) > 90 && blocked(nx, ny, na);
-  if (struck && struck.car) { bump(struck); car.v *= -.35; }         // walls stay forgiving, cars do not
+  if (struck && (struck.car || Math.abs(car.v) > 150)) { bump(struck); car.v *= -.35; }         // a car at any real speed, a wall or pillar only at a proper run-up
   else if (ok === 0 || (ok > 0 && state.simple)) {
     [car.x, car.y, car.a] = tries[ok];
     if (ok > 0) car.v *= ok === 1 ? .6 : .9;
