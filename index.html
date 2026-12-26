@@ -65,7 +65,7 @@ kbd{font:700 14px "Baloo 2",sans-serif;background:var(--ink);color:var(--cream);
       <li>Stop fully inside an empty bay to park.</li>
       <li>White arrows show the way. Main roads are two-way and the bay aisles are one-way, with a red no-entry sign at the wrong end.</li>
       <li>Other drivers want the same bays, and cars reverse out without looking.</li>
-      <li>Bump a car or a pillar and the insurance paperwork costs you 15 minutes.</li>
+      <li>Bump a car or a pillar and the insurance paperwork costs you 15 minutes. Bump a supercar and it costs a whole hour.</li>
       <li>Never hit a person. Kids, workers, lost shoppers and Santa’s reindeer are everywhere, and one bump gets you arrested.</li>
       <li>If Santa appears, find him and stop your car inside the gold ring around him for a golden ticket to the valet. That wins the game.</li>
       <li>Press <kbd>M</kbd> or the Map button to see the whole level.</li>
@@ -90,7 +90,8 @@ kbd{font:700 14px "Baloo 2",sans-serif;background:var(--ink);color:var(--cream);
 </main>
 <script>
 {
-const W = 2400, H = 1500, CAR_L = 78, CAR_W = 38, ROUND = 180, PENALTY = 11.25;
+const W = 2400, H = 1500, CAR_L = 78, CAR_W = 38, ROUND = 180, PENALTY = 11.25, SUPER_PENALTY = 45;
+const EXOTIC = ['#ffd400', '#ff7a00', '#8bd619', '#b54cff', '#ff2fa0'];   // supercar paint: loud on purpose
 const DOORS = [
   {id:'A', x:1880, y:1050, near:'Ski Dubai'},
   {id:'B', x:1400, y:1050, near:'Fashion Dome and valet'},
@@ -137,10 +138,14 @@ function newRound() {
     x:s.x+45+(rnd()*6-3), y:s.y+s.h/2+(rnd()*6-3), a:rnd() < .5 ? 0 : Math.PI,
     c:PAINT[Math.floor(rnd()*PAINT.length)], top:rnd() < .16 ? 'gift' : rnd() < .08 ? 'tree' : '', spot:s
   }));
+  for (let n = 0, ok = parked.filter(p => p.spot.x !== 210); n < 6 && ok.length; n++) {     // a few supercars: bump one and it costs an hour
+    const p = ok.splice(Math.floor(rnd()*ok.length), 1)[0];
+    Object.assign(p, {top:'super', c:EXOTIC[n%EXOTIC.length], x:p.spot.x+45, y:p.spot.y+p.spot.h/2});
+  }
   solids = WALLS.concat(pillars);
-  for (const p of parked) solids.push(p.solid = {x:p.x-CAR_L/2, y:p.y-CAR_W/2, w:CAR_L, h:CAR_W, car:true});
+  for (const p of parked) solids.push(p.solid = {x:p.x-CAR_L/2, y:p.y-CAR_W/2, w:CAR_L, h:CAR_W, car:true, exotic:p.top === 'super'});
   Object.assign(car, {x:150, y:97, a:0, v:0});
-  Object.assign(state, {t:ROUND, bumps:0, cool:0, still:0, shake:0});
+  Object.assign(state, {t:ROUND, bumps:0, supers:0, cool:0, still:0, shake:0});
   fx = [];
   spawnWorld();
   paintStatic(); hud();
@@ -190,9 +195,11 @@ function bayUnder() {
 }
 function bump(what) {
   if (state.cool > 0) return;
-  sfx('bump'); state.cool = .9; state.bumps++; state.t -= PENALTY; state.shake = .35;
-  for (let i = 0; i < 9; i++) fx.push({k:'$', x:car.x, y:car.y, vx:(rnd()-.5)*320, vy:-120-rnd()*220, r:rnd()*6, life:1.3});
-  fx.push({k:'txt', x:car.x, y:car.y-50, vx:0, vy:-45, life:1.6, text:what.car ? 'Crunch! Insurance: −15 min' : 'Bonk! Insurance: −15 min'});
+  const big = !!what.exotic;
+  sfx('bump'); state.cool = .9; state.bumps++; state.t -= big ? SUPER_PENALTY : PENALTY; state.shake = big ? .7 : .35;
+  if (big) state.supers = (state.supers || 0)+1;
+  for (let i = 0; i < (big ? 40 : 9); i++) fx.push({k:'$', x:car.x, y:car.y, vx:(rnd()-.5)*(big ? 620 : 320), vy:-120-rnd()*(big ? 380 : 220), r:rnd()*6, life:big ? 2.1 : 1.3});
+  fx.push({k:'txt', x:car.x, y:car.y-50, vx:0, vy:-45, life:big ? 2.6 : 1.6, text:big ? 'A supercar! Insurance: −1 hour' : what.car ? 'Crunch! Insurance: −15 min' : 'Bonk! Insurance: −15 min'});
   hud();
 }
 function step(dt) {
@@ -242,7 +249,10 @@ function step(dt) {
   const tries = [[nx, ny, na], [car.x, car.y, na], [nx, ny, car.a], [nx, car.y, car.a], [car.x, ny, car.a]];
   const ok = tries.findIndex(t => !blocked(t[0], t[1], t[2]));
   state.flip -= dt;
-  if (ok === 0 || (ok > 0 && state.simple)) {
+  const dead = ok > 0 && Math.hypot(tries[ok][0]-car.x, tries[ok][1]-car.y) < .01;      // nowhere to slide: you drove straight into it
+  const struck = dead && state.simple && Math.abs(car.v) > 90 && blocked(nx, ny, na);
+  if (struck && struck.car) { bump(struck); car.v *= -.35; }         // walls stay forgiving, cars do not
+  else if (ok === 0 || (ok > 0 && state.simple)) {
     [car.x, car.y, car.a] = tries[ok];
     if (ok > 0) car.v *= ok === 1 ? .6 : .9;
     if (ok > 1 && state.flip < -.4 && Math.abs(Math.atan2(Math.sin(na-car.a), Math.cos(na-car.a))) > .01) state.flip = .4;   // cannot turn here: back off a little
@@ -355,7 +365,7 @@ function person(kind, extra) {
 }
 function walkTrip(pts, extra) { const [x, y] = pts.shift(); people.push(person('shopper', Object.assign({x, y, pts}, extra))); }
 function leaveTrip() {            // a shopper walks back to a parked car, which then reverses out
-  const ok = parked.filter(p => !p.res && p.spot.x !== 210 && dist(p, car) > 220);
+  const ok = parked.filter(p => !p.res && p.top !== 'super' && p.spot.x !== 210 && dist(p, car) > 220);
   if (!ok.length) return;
   const p = pick(ok); p.res = true;
   walkTrip(route(pick(DOORS), p.spot), {toCar:p});
@@ -859,8 +869,22 @@ const cv = $('c'), g = cv.getContext('2d'), INK = '#231815', FONT = '"Baloo 2",s
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SS = 1.5, layer = document.createElement('canvas'); layer.width = W*SS; layer.height = H*SS;
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+function drawSuper(c, col) {       // low, wide wedge with a rear wing; no badge, no real model
+  const L = CAR_L/2, Wd = CAR_W/2;
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(3, 5, L, Wd, 0, 0, 7); c.fill();
+  c.fillStyle = INK; for (const wx of [-25, 22]) for (const wy of [-Wd-2, Wd-4]) c.fillRect(wx-8, wy, 16, 6);
+  c.fillStyle = col; c.strokeStyle = INK; c.lineWidth = 3; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(L, -5); c.lineTo(L, 5); c.lineTo(L-16, Wd-2); c.lineTo(-L+8, Wd); c.lineTo(-L, Wd-6); c.lineTo(-L, -Wd+6); c.lineTo(-L+8, -Wd); c.lineTo(L-16, -Wd+2); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.moveTo(L-4, -3); c.lineTo(L-18, -Wd+6); c.lineTo(-6, -Wd+5); c.lineTo(-6, -Wd+9); c.closePath(); c.fill();
+  c.fillStyle = '#1d2733'; c.lineWidth = 2; c.beginPath(); c.moveTo(14, -6); c.lineTo(14, 6); c.lineTo(-4, 12); c.lineTo(-20, 10); c.lineTo(-20, -10); c.lineTo(-4, -12); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(2, -5, 8, 3);
+  c.fillStyle = INK; c.fillRect(-L-3, -Wd+2, 7, CAR_W-4);                      // rear wing
+  c.fillStyle = col; c.fillRect(-L-1, -Wd+5, 3, CAR_W-10);
+  c.fillStyle = '#fff6b0'; for (const wy of [-13, 9]) { c.beginPath(); c.moveTo(L-4, wy); c.lineTo(L-13, wy+(wy < 0 ? -3 : 7)); c.lineTo(L-13, wy+(wy < 0 ? 1 : 3)); c.closePath(); c.fill(); }
+}
 function drawCar(c, x, y, a, col, top, hero) {
   c.save(); c.translate(x, y); c.rotate(a);
+  if (top === 'super') { drawSuper(c, col); c.restore(); return; }
   c.fillStyle = 'rgba(0,0,0,.25)'; rr(c, -CAR_L/2+3, -CAR_W/2+5, CAR_L, CAR_W, 12); c.fill();
   c.fillStyle = INK; for (const wx of [-24, 22]) for (const wy of [-CAR_W/2-2, CAR_W/2-4]) c.fillRect(wx-7, wy, 14, 6);
   c.fillStyle = col; c.strokeStyle = INK; c.lineWidth = 3; rr(c, -CAR_L/2, -CAR_W/2, CAR_L, CAR_W, 12); c.fill(); c.stroke();
